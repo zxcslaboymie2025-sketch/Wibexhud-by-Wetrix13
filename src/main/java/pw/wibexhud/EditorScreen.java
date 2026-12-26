@@ -4,7 +4,6 @@ import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
@@ -21,33 +20,38 @@ public class EditorScreen extends Screen {
 
     @Override
     protected void init() {
-        addDrawableChild(ButtonWidget.builder(Text.literal("Папка картинок"), b -> Util.getOperatingSystem().open(WibexHud.IMAGES.toFile()))
-                .tooltip(Tooltip.of(Text.literal("Положи сюда PNG, затем нажми «Добавить из папки»"))).dimensions(width / 2 - 154, height - 28, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Добавить из папки"), b -> addFromFolder())
+        addDrawableChild(FlatButton.builder(Text.literal("Папка картинок"), b -> Util.getOperatingSystem().open(WibexHud.IMAGES.toFile()))
+                .tooltip(Tooltip.of(Text.literal("Положи сюда картинку, затем нажми «Добавить из папки»"))).dimensions(width / 2 - 154, height - 28, 100, 20).build());
+        addDrawableChild(FlatButton.builder(Text.literal("Добавить из папки"), b -> addFromFolder())
                 .dimensions(width / 2 - 50, height - 28, 120, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Готово"), b -> close())
+        addDrawableChild(FlatButton.builder(Text.literal("Готово"), b -> close())
                 .dimensions(width / 2 + 74, height - 28, 80, 20).build());
     }
 
+    private String status = "";
+
     private void addFromFolder() {
         try (var files = Files.list(WibexHud.IMAGES)) {
-            files.map(p -> p.getFileName().toString())
-                    .filter(n -> n.toLowerCase().endsWith(".png"))
+            long added = files.map(p -> p.getFileName().toString())
+                    .filter(WibexHud::isImage)
                     .filter(n -> WibexHud.config.images.stream().noneMatch(e -> e.file.equals(n)))
-                    .forEach(WibexHud::addImage);
-        } catch (IOException ex) { ex.printStackTrace(); }
+                    .filter(WibexHud::addImage)
+                    .count();
+            status = added > 0 ? "Добавлено картинок: " + added
+                    : "Новых картинок нет. Подходят PNG, JPG, JFIF, GIF, BMP";
+        } catch (IOException ex) { status = "Не удалось открыть папку"; }
     }
 
-    // перетаскивание PNG прямо в окно игры
+    // перетаскивание картинки прямо в окно игры
     @Override
     public void onFilesDropped(List<Path> paths) {
         for (Path p : paths) {
             String name = p.getFileName().toString();
-            if (!name.toLowerCase().endsWith(".png")) continue;
+            if (!WibexHud.isImage(name)) { status = "Этот формат не подходит: " + name; continue; }
             try { Files.copy(p, WibexHud.IMAGES.resolve(name), StandardCopyOption.REPLACE_EXISTING); }
-            catch (IOException ex) { ex.printStackTrace(); continue; }
+            catch (IOException ex) { status = "Не удалось скопировать " + name; continue; }
             WibexHud.config.images.removeIf(e -> e.file.equals(name));
-            WibexHud.addImage(name);
+            status = WibexHud.addImage(name) ? "Добавлено: " + name : "Файл не читается: " + name;
         }
     }
 
@@ -105,6 +109,7 @@ public class EditorScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
         super.render(ctx, mx, my, d);
+        ctx.drawCenteredTextWithShadow(textRenderer, status, width / 2, height - 56, WibexHud.YELLOW);
         ctx.drawCenteredTextWithShadow(textRenderer, "Тащи мышью • колёсико: размер • ПКМ: убрать картинку", width / 2, height - 42, 0xFFFFFFFF);
     }
 

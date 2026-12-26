@@ -115,14 +115,15 @@ public class ChatWatch {
             int y = 0;
             for (Alert a : shown) {
                 String[] r = rule(a.code());
-                ctx.fill(0, y, 170, y + 34, 0xC0000000);
-                ctx.fill(0, y, 2, y + 34, 0xFFFF5555);
+                WibexHud.panel(ctx, 0, y, 170, 34);
+                long left = Math.max(0, 20_000 - (now - a.time()));
+                ctx.fill(6, y + 32, 6 + (int) (158 * left / 20_000), y + 33, WibexHud.RED);
                 ctx.drawTextWithShadow(font, font.trimToWidth("⚠ " + a.nick() + " • " + a.code(), 162), 6, y + 3, 0xFFFF5555);
                 ctx.drawTextWithShadow(font, font.trimToWidth(r == null ? "" : r[2] + ": " + r[4], 162), 6, y + 13, 0xFFFFFF55);
                 ctx.drawTextWithShadow(font, font.trimToWidth(a.text(), 162), 6, y + 23, 0xFFAAAAAA);
                 y += 36;
             }
-            ctx.drawTextWithShadow(font, "J — наказать (последний)", 2, y, 0xFFFFFFFF);
+            ctx.drawTextWithShadow(font, "[J] наказать за последнее", 4, y, 0xFFFFFFFF);
         }, 170, shown.size() * 36 + 10);
     }
 }

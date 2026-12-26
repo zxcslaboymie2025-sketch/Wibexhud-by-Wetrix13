@@ -3,7 +3,6 @@ package pw.wibexhud;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
-import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
@@ -17,8 +16,8 @@ public class AdminScreen extends Screen {
 
     public AdminScreen() { super(Text.literal("Админ-меню")); }
 
-    private ButtonWidget button(String label, int x, int y, int w, Runnable action) {
-        return addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run()).dimensions(x, y, w, 20).build());
+    private FlatButton button(String label, int x, int y, int w, Runnable action) {
+        return addDrawableChild(FlatButton.builder(Text.literal(label), b -> action.run()).dimensions(x, y, w, 20).build());
     }
 
     @Override
@@ -77,8 +76,8 @@ public class AdminScreen extends Screen {
         private final String[] rule, times;
         private String nick = "", filter = "";
         private int time, scroll;
-        private final List<ButtonWidget> nickButtons = new ArrayList<>();
-        private ButtonWidget sendButton;
+        private final List<FlatButton> nickButtons = new ArrayList<>();
+        private FlatButton sendButton;
 
         Popup(AdminScreen parent, String[] rule) {
             super(Text.literal(rule[2]));
@@ -99,21 +98,21 @@ public class AdminScreen extends Screen {
             addDrawableChild(field);
             nickButtons.clear();
             for (int i = 0; i < 5; i++) {
-                ButtonWidget b = ButtonWidget.builder(Text.empty(), w -> { nick = w.getMessage().getString(); refresh(); })
+                FlatButton b = FlatButton.builder(Text.empty(), w -> { nick = w.getMessage().getString(); refresh(); })
                         .dimensions(x, top + 42 + i * 21, 180, 20).build();
                 nickButtons.add(addDrawableChild(b));
             }
             if (rule[3].contains("{time}"))
-                addDrawableChild(ButtonWidget.builder(Text.literal("Срок: " + times[time]), b -> {
+                addDrawableChild(FlatButton.builder(Text.literal("Срок: " + times[time]), b -> {
                     time = (time + 1) % times.length;
                     b.setMessage(Text.literal("Срок: " + times[time]));
                 }).dimensions(x, top + 150, 180, 20).build());
-            sendButton = addDrawableChild(ButtonWidget.builder(Text.literal("Отправить в чат"), b -> {
+            sendButton = addDrawableChild(FlatButton.builder(Text.literal("Отправить в чат"), b -> {
                 String reason = rule[1].equals("Мод") ? "запрещенный мод " + rule[2] : rule[1];
                 parent.send(rule[3].replace("{nick}", nick).replace("{time}", times[time]).replace("{reason}", reason));
                 client.setScreen(null);
             }).dimensions(x, top + 172, 118, 20).build());
-            addDrawableChild(ButtonWidget.builder(Text.literal("Отмена"), b -> close())
+            addDrawableChild(FlatButton.builder(Text.literal("Отмена"), b -> close())
                     .dimensions(x + 120, top + 172, 60, 20).build());
             sendButton.setTooltip(Tooltip.of(Text.literal("Сразу отправит команду. Проверь ник и срок!")));
             refresh();
@@ -134,7 +133,7 @@ public class AdminScreen extends Screen {
             List<String> names = players();
             scroll = Math.max(0, Math.min(scroll, names.size() - 5));
             for (int i = 0; i < nickButtons.size(); i++) {
-                ButtonWidget b = nickButtons.get(i);
+                FlatButton b = nickButtons.get(i);
                 b.visible = scroll + i < names.size();
                 if (b.visible) b.setMessage(Text.literal(names.get(scroll + i)));
             }
@@ -153,8 +152,8 @@ public class AdminScreen extends Screen {
             if (parent.width == width && parent.height == height) parent.render(ctx, -1, -1, d);
             ctx.createNewRootLayer();
             int x = width / 2 - 98, y = height / 2 - 108;
-            ctx.fill(x - 1, y - 1, x + 197, y + 217, 0xFFFFFFFF);
-            ctx.fill(x, y, x + 196, y + 216, 0xFF2B2B2B);
+            WibexHud.round(ctx, x - 1, y - 1, 198, 218, WibexHud.ACCENT);
+            WibexHud.round(ctx, x, y, 196, 216, 0xFF15151F);
         }
 
         @Override

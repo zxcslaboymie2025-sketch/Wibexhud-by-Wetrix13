@@ -91,32 +91,61 @@ public class WibexHud implements ClientModInitializer {
         for (Element e : config.images) draw(ctx, e, () -> {
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED, e.tex, 0, 0, 0f, 0f, e.texW, e.texH, e.texW, e.texH);
         }, e.texW, e.texH);
-        text(ctx, config.fps, "FPS: " + mc.getCurrentFps());
+        int fps = mc.getCurrentFps();
+        stat(ctx, config.fps, "FPS", String.valueOf(fps), fps >= 60 ? GREEN : fps >= 30 ? YELLOW : RED);
         var entry = mc.getNetworkHandler() == null || mc.player == null ? null
                 : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-        text(ctx, config.ping, "Пинг: " + (entry == null ? "—" : entry.getLatency() + " мс"));
+        int ms = entry == null ? -1 : entry.getLatency();
+        stat(ctx, config.ping, "PING", ms < 0 ? "—" : ms + " ms", ms < 80 ? GREEN : ms < 150 ? YELLOW : RED);
 
         ChatWatch.render(ctx, preview);
 
         List<ItemStack> low = mc.player == null ? List.of() : lowArmor(mc);
         if (low.isEmpty() && !preview) return;
         draw(ctx, config.armor, () -> {
-            if (low.isEmpty()) ctx.drawTextWithShadow(mc.textRenderer, "⚠ Броня скоро сломается", 0, 5, 0xFFFF5555);
+            var font = mc.textRenderer;
+            if (low.isEmpty()) {
+                panel(ctx, 0, 0, 160, 24);
+                ctx.drawTextWithShadow(font, "Броня скоро сломается", 10, 8, RED);
+            }
             int y = 0;
             for (ItemStack s : low) {
-                ctx.drawItem(s, 0, y);
-                ctx.drawTextWithShadow(mc.textRenderer, "⚠ " + s.getName().getString() + ": " + (s.getMaxDamage() - s.getDamage()), 20, y + 4, 0xFFFF5555);
-                y += 18;
+                int left = s.getMaxDamage() - s.getDamage();
+                panel(ctx, 0, y, 160, 24);
+                ctx.drawItem(s, 6, y + 4);
+                ctx.drawTextWithShadow(font, font.trimToWidth(s.getName().getString(), 100), 28, y + 5, 0xFFFFFFFF);
+                ctx.drawTextWithShadow(font, String.valueOf(left), 154 - font.getWidth(String.valueOf(left)), y + 5, RED);
+                ctx.fill(28, y + 17, 154, y + 19, 0x40FFFFFF);
+                ctx.fill(28, y + 17, 28 + Math.max(2, 126 * left / s.getMaxDamage()), y + 19, RED);
+                y += 27;
             }
-        }, 160, Math.max(1, low.size()) * 18);
+        }, 160, Math.max(1, low.size()) * 27 - 3);
     }
 
-    private static void text(DrawContext ctx, Element e, String s) {
+    static final int GREEN = 0xFF4ADE80, YELLOW = 0xFFFACC15, RED = 0xFFF87171, ACCENT = 0xFF8B5CF6;
+
+    // скруглённый полупрозрачный прямоугольник
+    static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
+        ctx.fill(x + 3, y, x + w - 3, y + 1, color);
+        ctx.fill(x + 1, y + 1, x + w - 1, y + 3, color);
+        ctx.fill(x, y + 3, x + w, y + h - 3, color);
+        ctx.fill(x + 1, y + h - 3, x + w - 1, y + h - 1, color);
+        ctx.fill(x + 3, y + h - 1, x + w - 3, y + h, color);
+    }
+
+    static void panel(DrawContext ctx, int x, int y, int w, int h) {
+        round(ctx, x, y, w, h, 0xB0101018);
+        ctx.fill(x, y + 4, x + 2, y + h - 4, ACCENT);
+    }
+
+    private static void stat(DrawContext ctx, Element e, String label, String value, int color) {
         var font = MinecraftClient.getInstance().textRenderer;
+        int lw = font.getWidth(label), w = lw + font.getWidth(value) + 22;
         draw(ctx, e, () -> {
-            ctx.fill(0, 0, font.getWidth(s) + 6, 13, 0x90000000);
-            ctx.drawTextWithShadow(font, s, 3, 3, 0xFFFFFFFF);
-        }, font.getWidth(s) + 6, 13);
+            panel(ctx, 0, 0, w, 16);
+            ctx.drawTextWithShadow(font, label, 8, 4, 0xFF9CA3AF);
+            ctx.drawTextWithShadow(font, value, 14 + lw, 4, color);
+        }, w, 16);
     }
 
     static void draw(DrawContext ctx, Element e, Runnable body, int w, int h) {
@@ -130,8 +159,13 @@ public class WibexHud implements ClientModInitializer {
     }
 
     public static boolean loadImage(Element e) {
-        try (InputStream in = Files.newInputStream(IMAGES.resolve(e.file))) {
-            NativeImage img = NativeImage.read(in);
+        try {
+            // PNG, JPG, JFIF, GIF (первый кадр) и BMP переводим в PNG в памяти
+            var src = javax.imageio.ImageIO.read(IMAGES.resolve(e.file).toFile());
+            if (src == null) return false;
+            var out = new ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(src, "png", out);
+            NativeImage img = NativeImage.read(new ByteArrayInputStream(out.toByteArray()));
             e.texW = img.getWidth();
             e.texH = img.getHeight();
             e.tex = Identifier.of("wibexhud", "img/" + texCounter++);
@@ -143,12 +177,17 @@ public class WibexHud implements ClientModInitializer {
         }
     }
 
-    public static void addImage(String file) {
+    public static boolean isImage(String name) {
+        return name.toLowerCase().matches(".*\\.(png|jpe?g|jfif|gif|bmp)");
+    }
+
+    public static boolean addImage(String file) {
         Element e = new Element(0.4f, 0.3f);
         e.file = file;
-        if (!loadImage(e)) return;
+        if (!loadImage(e)) return false;
         e.scale = Math.min(1f, 64f / Math.max(e.texW, e.texH));
         config.images.add(e);
+        return true;
     }
 
     public static void save() {
