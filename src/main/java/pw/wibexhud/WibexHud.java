@@ -81,7 +81,7 @@ public class WibexHud implements ClientModInitializer {
         Set<String> now = new HashSet<>();
         for (ItemStack s : lowArmor(mc)) now.add(s.getItem().getTranslationKey());
         if (!warned.containsAll(now))
-            mc.player.playSound(SoundEvents.ENTITY_ITEM_BREAK, 1f, 1f);
+            mc.player.playSound(SoundEvents.ENTITY_ITEM_BREAK.value(), 1f, 1f);
         warned.clear();
         warned.addAll(now);
     }
