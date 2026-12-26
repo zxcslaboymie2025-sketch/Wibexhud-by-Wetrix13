@@ -38,6 +38,7 @@ public class WibexHud implements ClientModInitializer {
         public int warnPercent = 10;
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
+        public String sizeCommand = "size {value}", lastSize = "0.5";
         public Map<String, Integer> binds = new HashMap<>();
         public Element alerts = new Element(0.66f, 0.25f);
     }

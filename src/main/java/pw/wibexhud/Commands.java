@@ -30,6 +30,12 @@ public class Commands {
         if (mc.player == null) return;
         var net = mc.player.networkHandler;
         if (id.equals("home")) net.sendChatCommand(("home " + WibexHud.config.lastHome).trim());
+        else if (id.startsWith("size|")) {
+            String v = id.substring(5);
+            if (v.equals("custom")) v = WibexHud.config.lastSize;
+            if (!v.matches("\\d+(\\.\\d+)?")) return;
+            net.sendChatCommand(WibexHud.config.sizeCommand.replace("{value}", v));
+        }
         else if (id.startsWith("q|")) net.sendChatCommand(id.substring(2));
         else
             for (String[] r : WibexHud.RULES) {

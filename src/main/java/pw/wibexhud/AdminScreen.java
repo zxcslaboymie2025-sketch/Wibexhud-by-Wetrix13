@@ -63,6 +63,23 @@ public class AdminScreen extends Screen {
             addDrawableChild(home);
             command("home", "/home", "Телепорт в хом из поля слева", width / 2 + 24, 40, 76, () -> { Commands.run(client, "home"); });
             items.addAll(Commands.QUICK);
+
+            // размер игрока: готовые значения или своё
+            top = 86;
+            String[] sizes = {"0.5", "0.75", "1"};
+            for (int i = 0; i < 3; i++) {
+                String v = sizes[i];
+                command("size|" + v, "Рост " + v, "/" + WibexHud.config.sizeCommand.replace("{value}", v),
+                        width / 2 - 158 + i * 66, 62, 64, () -> Commands.run(client, "size|" + v));
+            }
+            TextFieldWidget size = new TextFieldWidget(textRenderer, width / 2 + 44, 63, 46, 18, Text.literal("Свой размер"));
+            size.setMaxLength(6);
+            size.setText(WibexHud.config.lastSize);
+            // запятую заменяем на точку
+            size.setChangedListener(v -> { WibexHud.config.lastSize = v.trim().replace(',', '.'); WibexHud.save(); });
+            addDrawableChild(size);
+            command("size|custom", "Задать", "Отправить свой размер из поля слева",
+                    width / 2 + 94, 62, 64, () -> Commands.run(client, "size|custom"));
         }
 
         int rows = Math.max(1, (height - top - 36) / 22), per = rows * 2, pages = Math.max(1, (items.size() + per - 1) / per);
