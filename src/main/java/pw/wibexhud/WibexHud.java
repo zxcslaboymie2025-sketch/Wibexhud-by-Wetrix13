@@ -38,7 +38,7 @@ public class WibexHud implements ClientModInitializer {
         public int warnPercent = 10;
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
-        public String sizeCommand = "size {value}", lastSize = "0.5";
+        public String sizeCommand = "attribute @s minecraft:scale base set {value}", lastSize = "0.5";
         public Map<String, Integer> binds = new HashMap<>();
         public Element alerts = new Element(0.66f, 0.25f);
     }
@@ -214,6 +214,8 @@ public class WibexHud implements ClientModInitializer {
             Files.createDirectories(IMAGES);
             Path hud = DIR.resolve("hud.json"), rules = DIR.resolve("rules.txt");
             if (Files.exists(hud)) config = new Gson().fromJson(Files.readString(hud), Config.class);
+            // старая команда /size принадлежала FAWE
+            if (config.sizeCommand.equals("size {value}")) config.sizeCommand = new Config().sizeCommand;
             if (!Files.exists(rules))
                 try (InputStream in = WibexHud.class.getResourceAsStream("/rules.txt")) { Files.copy(in, rules); }
             for (String line : Files.readAllLines(rules, StandardCharsets.UTF_8)) {

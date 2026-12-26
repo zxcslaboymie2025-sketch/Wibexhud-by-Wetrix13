@@ -49,6 +49,11 @@ public class ThemeScreen extends Screen {
             button("HUD x" + s, width / 2 - 100 + i * 68, 170, 64, () -> { c.hudScale = s; WibexHud.save(); clearAndInit(); })
                     .active = c.hudScale != s;
         }
+        TextFieldWidget cmd = new TextFieldWidget(textRenderer, width / 2 - 100, 222, 200, 18, Text.literal("Команда роста"));
+        cmd.setMaxLength(100);
+        cmd.setText(c.sizeCommand);
+        cmd.setChangedListener(v -> { if (v.contains("{value}")) { c.sizeCommand = v.startsWith("/") ? v.substring(1) : v; WibexHud.save(); } });
+        addDrawableChild(cmd);
         button("Назад", width / 2 - 50, height - 28, 100, () -> client.setScreen(new AdminScreen()));
     }
 
@@ -72,5 +77,6 @@ public class ThemeScreen extends Screen {
         for (int i = 0; i < 3; i++)
             ctx.drawTextWithShadow(textRenderer, LABELS[i], width / 2 - 100, 35 + i * 22, WibexHud.WHITE);
         ctx.drawCenteredTextWithShadow(textRenderer, status, width / 2, 196, WibexHud.YELLOW);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Команда роста ({value} = число)", width / 2, 210, WibexHud.WHITE);
     }
 }
