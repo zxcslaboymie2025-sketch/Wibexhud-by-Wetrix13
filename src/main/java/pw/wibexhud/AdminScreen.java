@@ -1,18 +1,24 @@
 package pw.wibexhud;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.tooltip.Tooltip;
 import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.util.InputUtil;
 import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 
 public class AdminScreen extends Screen {
     private static final String[] TABS = {"Муты", "Баны", "Моды", "Варны", "Курация", "КП"};
-    private static String tab = "Муты";
+    private static String section = "Наказания", tab = "Муты";
     private int page;
+    private final Map<FlatButton, String> bindable = new HashMap<>();
+    private String binding; // ждём клавишу для этой команды
 
     public AdminScreen() { super(Text.literal("Админ-меню")); }
 
@@ -20,39 +26,60 @@ public class AdminScreen extends Screen {
         return addDrawableChild(FlatButton.builder(Text.literal(label), b -> action.run()).dimensions(x, y, w, 20).build());
     }
 
+    private void command(String id, String label, String tip, int x, int y, int w, Runnable action) {
+        Integer key = WibexHud.config.binds.get(id);
+        if (key != null) label += " [" + InputUtil.Type.KEYSYM.createFromCode(key).getLocalizedText().getString() + "]";
+        FlatButton b = button(label, x, y, w, action);
+        b.setTooltip(Tooltip.of(Text.literal(tip + "\nПКМ: назначить клавишу")));
+        bindable.put(b, id);
+    }
+
     @Override
     protected void init() {
-        int tw = Math.min(70, (width - 10) / TABS.length), left = (width - tw * TABS.length) / 2;
-        for (int i = 0; i < TABS.length; i++) {
-            String t = TABS[i];
-            button(t, left + i * tw, 20, tw - 2, () -> { tab = t; page = 0; clearAndInit(); }).active = !t.equals(tab);
+        bindable.clear();
+        String[] sections = {"Наказания", "Удобные команды", "Оформление"};
+        for (int i = 0; i < 3; i++) {
+            String s = sections[i];
+            button(s, width / 2 - 165 + i * 111, 18, 108, () -> {
+                if (s.equals("Оформление")) client.setScreen(new ThemeScreen());
+                else { section = s; page = 0; clearAndInit(); }
+            }).active = !s.equals(section);
         }
-        List<String[]> rules = new ArrayList<>(WibexHud.RULES);
-        rules.removeIf(r -> !r[0].equals(tab));
-        int rows = Math.max(1, (height - 85) / 22), per = rows * 2, pages = Math.max(1, (rules.size() + per - 1) / per);
+
+        List<String[]> items = new ArrayList<>();
+        int top = 64;
+        if (section.equals("Наказания")) {
+            int tw = Math.min(64, (width - 10) / TABS.length), left = (width - tw * TABS.length) / 2;
+            for (int i = 0; i < TABS.length; i++) {
+                String t = TABS[i];
+                button(t, left + i * tw, 40, tw - 2, () -> { tab = t; page = 0; clearAndInit(); }).active = !t.equals(tab);
+            }
+            for (String[] r : WibexHud.RULES) if (r[0].equals(tab)) items.add(r);
+        } else {
+            TextFieldWidget home = new TextFieldWidget(textRenderer, width / 2 - 100, 41, 120, 18, Text.literal("Хом"));
+            home.setMaxLength(32);
+            home.setText(WibexHud.config.lastHome);
+            home.setChangedListener(v -> { WibexHud.config.lastHome = v.trim(); WibexHud.save(); });
+            addDrawableChild(home);
+            command("home", "/home", "Телепорт в хом из поля слева", width / 2 + 24, 40, 76, () -> { Commands.run(client, "home"); });
+            items.addAll(Commands.QUICK);
+        }
+
+        int rows = Math.max(1, (height - top - 36) / 22), per = rows * 2, pages = Math.max(1, (items.size() + per - 1) / per);
         page = Math.floorMod(page, pages);
-        int bw = Math.min(200, width / 2 - 8);
-        for (int i = 0; i < per && page * per + i < rules.size(); i++) {
-            String[] r = rules.get(page * per + i);
-            button((r[1].equals("-") ? "" : r[1] + " ") + r[2], width / 2 - bw - 2 + (i % 2) * (bw + 4), 48 + (i / 2) * 22, bw, () -> pick(r))
-                    .setTooltip(Tooltip.of(Text.literal(r[2] + "\nПункт: " + r[1] + "\nСрок: " + r[4] + "\nКоманда: " + r[3])));
+        int bw = Math.min(190, width / 2 - 8);
+        for (int i = 0; i < per && page * per + i < items.size(); i++) {
+            String[] r = items.get(page * per + i);
+            int x = width / 2 - bw - 2 + (i % 2) * (bw + 4), y = top + (i / 2) * 22;
+            if (r.length == 2)
+                command("q|" + r[1], r[0], "/" + r[1], x, y, bw, () -> Commands.run(client, "q|" + r[1]));
+            else
+                command(Commands.id(r), (r[1].equals("-") ? "" : r[1] + " ") + r[2],
+                        r[2] + "\nСрок: " + r[4] + "\nКоманда: " + r[3], x, y, bw, () -> Commands.run(client, Commands.id(r)));
         }
         button("<", width / 2 - 100, height - 28, 30, () -> { page--; clearAndInit(); });
         button("Настройка HUD", width / 2 - 65, height - 28, 130, () -> client.setScreen(new EditorScreen()));
         button(">", width / 2 + 70, height - 28, 30, () -> { page++; clearAndInit(); });
-    }
-
-    static void punish(String[] rule, String nick) {
-        var mc = net.minecraft.client.MinecraftClient.getInstance();
-        Popup popup = new Popup(new AdminScreen(), rule);
-        popup.nick = nick;
-        popup.filter = nick;
-        mc.setScreen(popup);
-    }
-
-    private void pick(String[] r) {
-        if (r[3].contains("{nick}")) client.setScreen(new Popup(this, r));
-        else { send(r[3]); close(); }
     }
 
     private void send(String cmd) {
@@ -61,13 +88,46 @@ public class AdminScreen extends Screen {
         else client.player.networkHandler.sendChatCommand(cmd);
     }
 
+    static void punish(String[] rule, String nick) {
+        Popup popup = new Popup(new AdminScreen(), rule);
+        popup.nick = nick;
+        popup.filter = nick;
+        MinecraftClient.getInstance().setScreen(popup);
+    }
+
+    // открыть окно наказания по горячей клавише
+    static void open(String[] rule) { MinecraftClient.getInstance().setScreen(new Popup(new AdminScreen(), rule)); }
+
     @Override
-    public void renderBackground(DrawContext ctx, int mx, int my, float d) { ctx.fill(0, 0, width, height, 0xA0000000); }
+    public boolean mouseClicked(Click click, boolean doubled) {
+        if (click.button() == 1)
+            for (var e : bindable.entrySet())
+                if (e.getKey().isMouseOver(click.x(), click.y())) { binding = e.getValue(); return true; }
+        return super.mouseClicked(click, doubled);
+    }
+
+    @Override
+    public boolean keyPressed(KeyInput input) {
+        if (binding == null) return super.keyPressed(input);
+        if (input.key() == GLFW.GLFW_KEY_DELETE) WibexHud.config.binds.remove(binding);
+        else if (input.key() != GLFW.GLFW_KEY_ESCAPE) {
+            WibexHud.config.binds.values().removeIf(k -> k == input.key());
+            WibexHud.config.binds.put(binding, input.key());
+        }
+        binding = null;
+        WibexHud.save();
+        clearAndInit();
+        return true;
+    }
+
+    @Override
+    public void renderBackground(DrawContext ctx, int mx, int my, float d) { Theme.background(ctx, width, height); }
 
     @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
         super.render(ctx, mx, my, d);
-        ctx.drawCenteredTextWithShadow(textRenderer, title, width / 2, 7, 0xFFFFFFFF);
+        ctx.drawCenteredTextWithShadow(textRenderer, binding == null ? "Админ-меню"
+                : "Нажми клавишу (Esc: отмена, Delete: убрать)", width / 2, 5, binding == null ? WibexHud.WHITE : WibexHud.YELLOW);
     }
 
     // Маленькое окно поверх меню
@@ -149,10 +209,13 @@ public class AdminScreen extends Screen {
 
         @Override
         public void renderBackground(DrawContext ctx, int mx, int my, float d) {
-            if (parent.width == width && parent.height == height) parent.render(ctx, -1, -1, d);
+            if (parent.width == width && parent.height == height) {
+                parent.renderBackground(ctx, -1, -1, d);
+                parent.render(ctx, -1, -1, d);
+            }
             ctx.createNewRootLayer();
             int x = width / 2 - 98, y = height / 2 - 108;
-            WibexHud.round(ctx, x - 1, y - 1, 198, 218, WibexHud.ACCENT);
+            WibexHud.round(ctx, x - 1, y - 1, 198, 218, WibexHud.accent());
             WibexHud.round(ctx, x, y, 196, 216, 0xFF15151F);
         }
 

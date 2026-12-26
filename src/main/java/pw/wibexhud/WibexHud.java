@@ -36,6 +36,9 @@ public class WibexHud implements ClientModInitializer {
         public Element fps = new Element(0.01f, 0.02f), ping = new Element(0.01f, 0.08f), armor = new Element(0.4f, 0.65f);
         public List<Element> images = new ArrayList<>();
         public int warnPercent = 10;
+        public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
+        public float hudScale = 1;
+        public Map<String, Integer> binds = new HashMap<>();
         public Element alerts = new Element(0.66f, 0.25f);
     }
 
@@ -52,6 +55,7 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("wibexhud", "main"));
         KeyBinding punish = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.punish", GLFW.GLFW_KEY_J, cat));
         ChatWatch.register();
+        Commands.load();
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.menu", GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
         KeyBinding edit = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.edit", GLFW.GLFW_KEY_H, cat));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -59,6 +63,7 @@ public class WibexHud implements ClientModInitializer {
             while (edit.wasPressed()) mc.setScreen(new EditorScreen());
             while (punish.wasPressed()) ChatWatch.openLatest(mc);
             checkArmor(mc);
+            Commands.tickBinds(mc);
         });
         HudElementRegistry.addLast(Identifier.of("wibexhud", "hud"), (ctx, tick) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -122,7 +127,14 @@ public class WibexHud implements ClientModInitializer {
         }, 160, Math.max(1, low.size()) * 27 - 3);
     }
 
-    static final int GREEN = 0xFF4ADE80, YELLOW = 0xFFFACC15, RED = 0xFFF87171, ACCENT = 0xFF8B5CF6;
+    static final int GREEN = 0xFF4ADE80, YELLOW = 0xFFFACC15, RED = 0xFFF87171, WHITE = 0xFFFFFFFF;
+
+    // "RRGGBB" -> цвет с прозрачностью; неверный ввод даёт фиолетовый
+    static int color(String hex, int alpha) {
+        int rgb = hex != null && hex.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(hex, 16) : 0x8B5CF6;
+        return alpha << 24 | rgb;
+    }
+    static int accent() { return color(config.accent, 255); }
 
     // скруглённый полупрозрачный прямоугольник
     static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
@@ -134,8 +146,8 @@ public class WibexHud implements ClientModInitializer {
     }
 
     static void panel(DrawContext ctx, int x, int y, int w, int h) {
-        round(ctx, x, y, w, h, 0xB0101018);
-        ctx.fill(x, y + 4, x + 2, y + h - 4, ACCENT);
+        round(ctx, x, y, w, h, color(config.panelColor, 0xB0));
+        ctx.fill(x, y + 4, x + 2, y + h - 4, accent());
     }
 
     private static void stat(DrawContext ctx, Element e, String label, String value, int color) {
@@ -149,11 +161,12 @@ public class WibexHud implements ClientModInitializer {
     }
 
     static void draw(DrawContext ctx, Element e, Runnable body, int w, int h) {
-        e.w = Math.round(w * e.scale);
-        e.h = Math.round(h * e.scale);
+        float scale = e.scale * config.hudScale;
+        e.w = Math.round(w * scale);
+        e.h = Math.round(h * scale);
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate((int) (e.x * ctx.getScaledWindowWidth()), (int) (e.y * ctx.getScaledWindowHeight()));
-        ctx.getMatrices().scale(e.scale, e.scale);
+        ctx.getMatrices().scale(scale, scale);
         body.run();
         ctx.getMatrices().popMatrix();
     }

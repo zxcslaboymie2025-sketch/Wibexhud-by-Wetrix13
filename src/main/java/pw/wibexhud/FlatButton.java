@@ -26,10 +26,10 @@ public class FlatButton extends ClickableWidget {
         var font = MinecraftClient.getInstance().textRenderer;
         boolean hover = active && isHovered();
         // неактивная кнопка вкладки = выбранная вкладка
-        WibexHud.round(ctx, getX(), getY(), getWidth(), getHeight(), !active ? 0xE06D28D9 : hover ? 0xE0374151 : 0xD0181824);
-        if (hover) ctx.fill(getX() + 3, getY() + getHeight() - 1, getX() + getWidth() - 3, getY() + getHeight(), WibexHud.ACCENT);
+        WibexHud.round(ctx, getX(), getY(), getWidth(), getHeight(), !active ? WibexHud.accent() : hover ? 0xE0374151 : 0xD0181824);
+        if (hover) ctx.fill(getX() + 3, getY() + getHeight() - 1, getX() + getWidth() - 3, getY() + getHeight(), WibexHud.accent());
         String label = font.trimToWidth(getMessage().getString(), getWidth() - 8);
-        ctx.drawCenteredTextWithShadow(font, label, getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, 0xFFE5E7EB);
+        ctx.drawCenteredTextWithShadow(font, label.equals(getMessage().getString()) ? getMessage() : Text.literal(label), getX() + getWidth() / 2, getY() + (getHeight() - 8) / 2, 0xFFE5E7EB);
     }
 
     @Override
