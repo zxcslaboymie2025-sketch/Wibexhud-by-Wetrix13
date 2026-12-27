@@ -93,22 +93,33 @@ public class LetterScreen extends Screen {
         roller(ctx, top);
         roller(ctx, top + 12 + h);
 
-        int typed = (int) Math.min(chars, Math.max(0, time - 1800) * 14 / 1000);
         int lineH = (int) (10 * cell), visible = Math.max(1, (full - 24) / lineH);
-        int current = 0, rest = typed;
-        while (current < lines.size() - 1 && rest > lines.get(current).length()) rest -= lines.get(current++).length() + 1;
-        int first = Math.max(0, Math.min(current - visible + 1 - scroll, lines.size() - visible));
-        if (time > 1800)
-            for (int i = first; i <= current && i < first + visible; i++) {
-                String s = lines.get(i);
-                if (i == current) s = s.substring(0, Math.max(0, Math.min(rest, s.length())));
-                boolean red = i == 0 || i >= lines.size() - 1;
-                int indent = i == lines.size() - 1 ? (int) (paperW - 24 - lines.get(i).length() * 6 * cell) : 0;
-                write(ctx, s, left + 12 + indent, top + 22 + (i - first) * lineH, red ? RED : INK, i);
+        long since = time - 1800;
+        if (since > 0) {
+            int newest = (int) Math.min(lines.size() - 1, since / 700);
+            int first = Math.max(0, Math.min(newest - visible + 1 - scroll, lines.size() - visible));
+            for (int i = first; i <= newest && i < first + visible; i++) {
+                String line = lines.get(i);
+                long age = since - i * 700L;
+                // сначала фраза видна как двоичный код, потом расшифровывается слева направо
+                int open = (int) (line.length() * Math.max(0, Math.min(1, (age - 700) / 900f)));
+                int indent = i == lines.size() - 1 ? (int) (paperW - 24 - line.length() * 6 * cell) : 0;
+                int x = left + 12 + indent, y = top + 22 + (i - first) * lineH;
+                write(ctx, line.substring(0, open), x, y, i == 0 || i == lines.size() - 1 ? RED : INK, i);
+                if (open < line.length()) {
+                    StringBuilder code = new StringBuilder();
+                    for (byte v : line.substring(open).getBytes(StandardCharsets.UTF_8))
+                        code.append(String.format("%8s", Integer.toBinaryString(v & 255)).replace(' ', '0'));
+                    int from = x + (int) (open * 6 * cell);
+                    ctx.drawText(textRenderer, textRenderer.trimToWidth(code.toString(), (int) ((line.length() - open) * 6 * cell)),
+                            from, y + 3, 0xFFA0405A, false);
+                }
             }
-        if (typed >= chars) heart(ctx, width / 2, height - 14);
+        }
+        if (since > lines.size() * 700L + 1600) heart(ctx, width / 2, height - 14);
     }
 
+    // буква: плотные чернильные точки, в каждой светлый 0 или 1 — читается и остаётся "кодом"
     private void write(DrawContext ctx, String s, int x, int y, int color, int seed) {
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
@@ -118,7 +129,11 @@ public class LetterScreen extends Screen {
             if (rows == null) continue;
             for (int r = 0; r < 7; r++)
                 for (int k = 0; k < 5; k++)
-                    if ((rows[r] & (16 >> k)) != 0) one(ctx, (c * 6 + k) * 6, r * 7, color, seed + c + r * k);
+                    if ((rows[r] & (16 >> k)) != 0) {
+                        int px = (c * 6 + k) * 6, py = r * 7;
+                        ctx.fill(px, py, px + 6, py + 7, color);
+                        one(ctx, px, py, 0x70FFF0E0, seed + c + r * k);
+                    }
         }
         ctx.getMatrices().popMatrix();
     }

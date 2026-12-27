@@ -41,6 +41,7 @@ public class EditorScreen extends Screen {
     private void swap(WibexHud.Element a, WibexHud.Element b) {
         float sizeA = a.scale * Math.max(a.texW, a.texH), sizeB = b.scale * Math.max(b.texW, b.texH);
         String file = a.file; a.file = b.file; b.file = file;
+        var fr = a.frames; a.frames = b.frames; b.frames = fr;
         var tex = a.tex; a.tex = b.tex; b.tex = tex;
         int w = a.texW; a.texW = b.texW; b.texW = w;
         int h = a.texH; a.texH = b.texH; b.texH = h;

@@ -3,8 +3,6 @@ package pw.wibexhud;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
 import net.minecraft.util.Identifier;
 import org.w3c.dom.NamedNodeMap;
 import org.w3c.dom.Node;
@@ -23,10 +21,9 @@ import java.util.*;
 // Сверху анимация (цветы или art.gif), снизу печатается текст из art.txt
 public class Art {
     static final int W = 150, TOP = 140, H = 232;
-    private record Frame(Identifier id, int delay) {}
-    private static final List<Frame> gif = new ArrayList<>();
+    private static final List<Gif.Frame> gif = new ArrayList<>();
     private static List<String> text = List.of(" ");
-    private static int total, textTotal, loads;
+    private static int total, textTotal;
     private static long start = System.currentTimeMillis();
     private static boolean loaded;
 
@@ -52,60 +49,11 @@ public class Art {
         textTotal = text.stream().mapToInt(l -> l.length() + 8).sum();
         Path file = WibexHud.DIR.resolve("art.gif");
         if (Files.exists(file))
-            try { loadGif(file); }
-            catch (Exception ex) { ex.printStackTrace(); }
-    }
-
-    private static void loadGif(Path file) throws IOException {
-        try (ImageInputStream in = ImageIO.createImageInputStream(file.toFile())) {
-            ImageReader reader = ImageIO.getImageReadersByFormatName("gif").next();
-            reader.setInput(in);
-            int count = Math.min(200, reader.getNumImages(true));
-            BufferedImage canvas = null;
-            for (int i = 0; i < count; i++) {
-                BufferedImage part = reader.read(i);
-                if (canvas == null) canvas = new BufferedImage(part.getWidth(), part.getHeight(), BufferedImage.TYPE_INT_ARGB);
-                int x = 0, y = 0, delay = 100;
-                boolean clear = false;
-                Node root = reader.getImageMetadata(i).getAsTree("javax_imageio_gif_image_1.0");
-                for (Node n = root.getFirstChild(); n != null; n = n.getNextSibling()) {
-                    NamedNodeMap a = n.getAttributes();
-                    if (n.getNodeName().equals("ImageDescriptor")) {
-                        x = Integer.parseInt(a.getNamedItem("imageLeftPosition").getNodeValue());
-                        y = Integer.parseInt(a.getNamedItem("imageTopPosition").getNodeValue());
-                    } else if (n.getNodeName().equals("GraphicControlExtension")) {
-                        delay = Math.max(20, 10 * Integer.parseInt(a.getNamedItem("delayTime").getNodeValue()));
-                        clear = a.getNamedItem("disposalMethod").getNodeValue().equals("restoreToBackgroundColor");
-                    }
-                }
-                Graphics2D g = canvas.createGraphics();
-                g.drawImage(part, x, y, null);
-                g.dispose();
-
-                // уменьшаем, чтобы не забить видеопамять
-                double k = Math.min(1, 300.0 / Math.max(canvas.getWidth(), canvas.getHeight()));
-                BufferedImage small = new BufferedImage((int) Math.max(1, canvas.getWidth() * k),
-                        (int) Math.max(1, canvas.getHeight() * k), BufferedImage.TYPE_INT_ARGB);
-                g = small.createGraphics();
-                g.drawImage(canvas, 0, 0, small.getWidth(), small.getHeight(), null);
-                g.dispose();
-                var out = new ByteArrayOutputStream();
-                ImageIO.write(small, "png", out);
-                Identifier id = Identifier.of("wibexhud", "art/" + loads++);
-                MinecraftClient.getInstance().getTextureManager().registerTexture(id,
-                        new NativeImageBackedTexture(() -> "art", NativeImage.read(new ByteArrayInputStream(out.toByteArray()))));
-                gif.add(new Frame(id, delay));
-                total += delay;
-
-                if (clear) {
-                    g = canvas.createGraphics();
-                    g.setComposite(AlphaComposite.Clear);
-                    g.fillRect(x, y, part.getWidth(), part.getHeight());
-                    g.dispose();
-                }
+            try {
+                gif.addAll(Gif.load(file));
+                total = gif.stream().mapToInt(Gif.Frame::delay).sum();
             }
-            reader.dispose();
-        }
+            catch (Exception ex) { ex.printStackTrace(); }
     }
 
     static void draw(DrawContext ctx) {
@@ -115,7 +63,7 @@ public class Art {
         if (gif.isEmpty()) flowers(ctx, time);
         else {
             long t = time % total;
-            for (Frame f : gif) {
+            for (Gif.Frame f : gif) {
                 if (t < f.delay()) {
                     // кадр растягивается на верхнюю часть
                     ctx.drawTexture(RenderPipelines.GUI_TEXTURED, f.id(), 3, 3, 0f, 0f, W - 6, TOP - 6, W - 6, TOP - 6);
@@ -128,28 +76,57 @@ public class Art {
     }
 
     private static void flowers(DrawContext ctx, long time) {
-        float grow = Math.min(1, (time % 16000) / 5000f), sway = (float) Math.sin(time / 900.0) * 2;
-        int[][] heads = {{92, 34, 27}, {48, 62, 25}, {98, 86, 29}};
-        for (int[] h : heads) { // стебли
-            float g = Math.min(1, grow * 2);
-            for (int i = 0; i <= 60 * g; i++) {
-                float s = i / 60f;
-                int x = (int) (72 + (h[0] + sway - 72) * s * s), y = (int) (137 + (h[1] - 137) * s);
-                ctx.fill(x, y, x + 2, y + 2, 0xFF3F6B46);
+        float grow = Math.min(1, (time % 18000) / 7000f), sway = (float) Math.sin(time / 1100.0) * 2.5f;
+        int[][] heads = {{96, 36, 30}, {46, 60, 27}, {100, 94, 31}};
+        for (int[] h : heads) { // изогнутые стебли с листьями
+            float g = Math.min(1, grow * 2.2f);
+            for (int i = 0; i <= 90 * g; i++) {
+                float t = i / 90f;
+                float x = 74 + (h[0] + sway - 74) * t * t, y = 137 + (h[1] - 137) * t;
+                ctx.fill((int) x, (int) y, (int) x + 2, (int) y + 2, 0xFF2F6B45);
+                ctx.fill((int) x, (int) y, (int) x + 1, (int) y + 2, 0xFF5FA66A);
+                if (i == 34 || i == 52) petal(ctx, x, y, i == 34 ? 3.6 : -0.5, 17 * g, 6 * g, 0x1F5C36, 0x7BC47F);
             }
         }
-        float bloom = Math.max(0, grow - 0.4f) / 0.6f;
+        float bloom = Math.max(0, grow - 0.3f) / 0.7f;
+        bloom = bloom * bloom * (3 - 2 * bloom);
         for (int f = 0; f < heads.length; f++) {
-            int[] h = heads[f];
-            float r = h[2] * (0.25f + 0.75f * bloom);
-            for (int layer = 7; layer >= 1; layer--) { // лепестки снаружи внутрь
-                int color = 0xFF000000 | (255 - layer * 6) << 16 | (200 - layer * 17) << 8 | (215 - layer * 12);
-                for (int i = 0; i < 90; i++) {
-                    double a = i * Math.PI / 45 + layer * 0.9 + time / 6000.0 * (layer % 2 == 0 ? 1 : -1);
-                    double d = r * layer / 7 * (0.85 + 0.15 * Math.abs(Math.sin(a * 2.5 + f)));
-                    int x = (int) (h[0] + sway + Math.cos(a) * d), y = (int) (h[1] + Math.sin(a) * d * 0.85);
-                    ctx.fill(x, y, x + 1 + layer % 2, y + 1, color);
+            float x = heads[f][0] + sway, y = heads[f][1], r = heads[f][2] * (0.3f + 0.7f * bloom);
+            for (int layer = 0; layer < 4; layer++) {
+                int n = 8 - layer;
+                float len = r * (1 - layer * 0.21f);
+                for (int j = 0; j < n; j++) {
+                    // пока бутон закрыт, лепестки смотрят вверх, потом расходятся по кругу
+                    double open = j * Math.PI * 2 / n + layer * 0.45 + f;
+                    double a = -Math.PI / 2 + Math.atan2(Math.sin(open + Math.PI / 2), Math.cos(open + Math.PI / 2)) * (0.12 + 0.88 * bloom);
+                    int dark = layer % 2 == 0 ? 0x9D174D : 0xBE185D, light = layer < 2 ? 0xF9A8D4 : 0xFFE4F0;
+                    petal(ctx, x, y, a, len, len * 0.42f, dark, light);
                 }
+            }
+            for (int i = 0; i < 14; i++) {
+                double a = i * 2.4, d = Math.sqrt(i) * 1.1 * bloom;
+                ctx.fill((int) (x + Math.cos(a) * d), (int) (y + Math.sin(a) * d), (int) (x + Math.cos(a) * d) + 1,
+                        (int) (y + Math.sin(a) * d) + 1, i % 2 == 0 ? 0xFFFFE066 : 0xFFF59E0B);
+            }
+        }
+        for (int i = 0; i < 16; i++) { // пыльца
+            int t = (int) ((time / 45 + i * 31) % 120);
+            if (bloom > 0.6f) ctx.fill(10 + (i * 47) % 130, 125 - t, 11 + (i * 47) % 130, 126 - t, 0xA0FFD6E8);
+        }
+    }
+
+    private static void petal(DrawContext ctx, float x, float y, double a, float len, float wide, int dark, int light) {
+        float ca = (float) Math.cos(a), sa = (float) Math.sin(a);
+        for (float u = 0; u < 1; u += 1.2f / Math.max(4, len)) {
+            float w = wide * (float) Math.sin(Math.PI * Math.pow(u, 0.75));
+            for (float v = -w; v <= w; v += 1) {
+                float k = Math.min(1, u * 0.9f + (Math.abs(v) > w - 1.2f ? 0.35f : 0) - (Math.abs(v) < 0.6f ? 0.2f : 0));
+                k = Math.max(0, k);
+                int color = 0xFF000000;
+                for (int shift = 16; shift >= 0; shift -= 8)
+                    color |= (int) ((dark >> shift & 255) * (1 - k) + (light >> shift & 255) * k) << shift;
+                int px = (int) (x + ca * u * len - sa * v), py = (int) (y + sa * u * len + ca * v);
+                ctx.fill(px, py, px + 1, py + 1, color);
             }
         }
     }

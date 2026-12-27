@@ -8,6 +8,15 @@ import net.minecraft.util.math.MathHelper;
 public class Eye {
     static final int W = 168, H = 123;
     private static float gx, gy;
+    private static boolean secret;
+    private static final String BITS = bits("кодбабаечкалучшая");
+
+    private static String bits(String text) {
+        StringBuilder b = new StringBuilder();
+        for (byte x : text.getBytes(java.nio.charset.StandardCharsets.UTF_8))
+            b.append(String.format("%8s", Integer.toBinaryString(x & 255)).replace(' ', '0'));
+        return b.toString();
+    }
 
     // cx, cy: центр глаза на экране
     static void draw(DrawContext ctx, float cx, float cy) {
@@ -33,14 +42,25 @@ public class Eye {
         var c = WibexHud.config;
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().scale(1 / 3f, 1 / 3f);
+        secret = true; // нули и единицы несут скрытое слово
         paint(ctx, 84, 46, gx, gy, open, WibexHud.color(c.eyeColor, 255), WibexHud.color(c.irisColor, 255), WibexHud.color(c.pupilColor, 255));
+        secret = false;
         ctx.getMatrices().popMatrix();
+    }
+
+    // тот же глаз крупно и неподвижно: размер 504x368 единиц
+    static void big(DrawContext ctx) {
+        var c = WibexHud.config;
+        secret = true;
+        paint(ctx, 84, 46, 0, 0, 1, WibexHud.color(c.eyeColor, 255), WibexHud.color(c.irisColor, 255), WibexHud.color(c.pupilColor, 255));
+        secret = false;
     }
 
     // сетка cols x rows, клетка 6x8 единиц; одинаковые цвета в строке рисуются одним куском
     static void paint(DrawContext ctx, int cols, int rows, float lookX, float lookY, float open, int eye, int iris, int pupil) {
         var font = MinecraftClient.getInstance().textRenderer;
         StringBuilder run = new StringBuilder();
+        int n = 0;
         for (int row = 0; row < rows; row++) {
             int color = 0, start = 0;
             for (int col = 0; col <= cols; col++) {
@@ -52,7 +72,7 @@ public class Eye {
                     color = next;
                     start = col;
                 }
-                if (next != 0) run.append((col * 7 + row * 5 + col * row) % 3 == 0 ? '1' : '0');
+                if (next != 0) run.append(secret ? BITS.charAt(n++ % BITS.length()) : (col * 7 + row * 5 + col * row) % 3 == 0 ? '1' : '0');
             }
         }
     }

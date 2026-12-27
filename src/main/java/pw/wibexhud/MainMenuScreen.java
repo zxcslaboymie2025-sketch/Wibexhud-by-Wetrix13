@@ -51,6 +51,17 @@ public class MainMenuScreen extends Screen {
     }
 
     @Override
+    public boolean mouseClicked(net.minecraft.client.gui.Click click, boolean doubled) {
+        if (super.mouseClicked(click, doubled)) return true;
+        int top = Math.max(92, height / 2 - 40);
+        if (click.y() < top - 26 && Math.abs(click.x() - width / 2.0) < 70) { // нажатие на глаз
+            client.setScreen(new CodeScreen(this));
+            return true;
+        }
+        return false;
+    }
+
+    @Override
     public boolean shouldCloseOnEsc() { return false; }
 
     @Override

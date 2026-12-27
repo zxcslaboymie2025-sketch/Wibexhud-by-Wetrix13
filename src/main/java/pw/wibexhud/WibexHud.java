@@ -28,6 +28,8 @@ public class WibexHud implements ClientModInitializer {
     public static class Element {
         public String file; // null для fps/ping/armor
         public float x, y, scale = 1;
+        public String colAccent, colPanel, colText;
+        transient java.util.List<Gif.Frame> frames;
         public transient int w, h, texW, texH;
         public transient Identifier tex;
         Element() {}
@@ -40,7 +42,9 @@ public class WibexHud implements ClientModInitializer {
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
         public int flower = 17;
-        public boolean flowerCycle, menuEye = true, tabMarks = true, customMenu = true;
+        public boolean flowerCycle, menuEye = true, tabMarks = true, customMenu = true, arrow = true, lowHp = true;
+        public int lowHpAt = 8;
+        public String arrowColor = "B00000";
         public Set<String> enabled = new LinkedHashSet<>(List.of("fps", "ping", "armor", "alerts", "eye"));
         public Map<String, Element> widgets = new HashMap<>();
         public String pupilColor = "222222", irisColor = "8B5CF6", eyeColor = "E5E7EB";
@@ -67,7 +71,7 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding log = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.log", GLFW.GLFW_KEY_K, cat));
         // маленький глаз в углу любого меню
         ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {
-            if (screen instanceof LockScreen || screen instanceof LetterScreen || screen instanceof EditorScreen) return;
+            if (screen instanceof CodeScreen || screen instanceof LockScreen || screen instanceof LetterScreen || screen instanceof EditorScreen) return;
             ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
                 if (!config.menuEye || client.player == null) return;
                 ctx.getMatrices().pushMatrix();
@@ -96,7 +100,10 @@ public class WibexHud implements ClientModInitializer {
         });
         HudElementRegistry.addLast(Identifier.of("wibexhud", "hud"), (ctx, tick) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
-            if (mc.player != null && !mc.options.hudHidden && !(mc.currentScreen instanceof EditorScreen)) render(ctx, false);
+            if (mc.player != null && !mc.options.hudHidden && !(mc.currentScreen instanceof EditorScreen)) {
+                render(ctx, false);
+                Overlay.render(ctx);
+            }
         });
     }
 
@@ -123,7 +130,8 @@ public class WibexHud implements ClientModInitializer {
     public static void render(DrawContext ctx, boolean preview) {
         MinecraftClient mc = MinecraftClient.getInstance();
         for (Element e : config.images) draw(ctx, e, () -> {
-            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, e.tex, 0, 0, 0f, 0f, e.texW, e.texH, e.texW, e.texH);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, e.frames == null ? e.tex : Gif.current(e.frames).id(),
+                    0, 0, 0f, 0f, e.texW, e.texH, e.texW, e.texH);
         }, e.texW, e.texH);
         int fps = mc.getCurrentFps();
         if (Widgets.on("fps")) stat(ctx, config.fps, "FPS", String.valueOf(fps), fps >= 60 ? GREEN : fps >= 30 ? YELLOW : RED);
@@ -148,7 +156,7 @@ public class WibexHud implements ClientModInitializer {
                 int left = s.getMaxDamage() - s.getDamage();
                 panel(ctx, 0, y, 160, 24);
                 ctx.drawItem(s, 6, y + 4);
-                ctx.drawTextWithShadow(font, font.trimToWidth(s.getName().getString(), 100), 28, y + 5, 0xFFFFFFFF);
+                ctx.drawTextWithShadow(font, font.trimToWidth(s.getName().getString(), 100), 28, y + 5, text());
                 ctx.drawTextWithShadow(font, String.valueOf(left), 154 - font.getWidth(String.valueOf(left)), y + 5, RED);
                 ctx.fill(28, y + 17, 154, y + 19, 0x40FFFFFF);
                 ctx.fill(28, y + 17, 28 + Math.max(2, 126 * left / s.getMaxDamage()), y + 19, RED);
@@ -164,7 +172,10 @@ public class WibexHud implements ClientModInitializer {
         int rgb = hex != null && hex.matches("[0-9a-fA-F]{6}") ? Integer.parseInt(hex, 16) : 0x8B5CF6;
         return alpha << 24 | rgb;
     }
-    static int accent() { return color(config.accent, 255); }
+    static Element current; // элемент, который сейчас рисуется
+    static int accent() { return color(current != null && current.colAccent != null ? current.colAccent : config.accent, 255); }
+    static int text() { return current != null && current.colText != null ? color(current.colText, 255) : WHITE; }
+    static int panelFill() { return color(current != null && current.colPanel != null ? current.colPanel : config.panelColor, 0xB0); }
 
     // скруглённый полупрозрачный прямоугольник
     static void round(DrawContext ctx, int x, int y, int w, int h, int color) {
@@ -176,7 +187,7 @@ public class WibexHud implements ClientModInitializer {
     }
 
     static void panel(DrawContext ctx, int x, int y, int w, int h) {
-        round(ctx, x, y, w, h, color(config.panelColor, 0xB0));
+        round(ctx, x, y, w, h, panelFill());
         ctx.fill(x, y + 4, x + 2, y + h - 4, accent());
     }
 
@@ -185,7 +196,7 @@ public class WibexHud implements ClientModInitializer {
         int lw = font.getWidth(label), w = lw + font.getWidth(value) + 22;
         draw(ctx, e, () -> {
             panel(ctx, 0, 0, w, 16);
-            ctx.drawTextWithShadow(font, label, 8, 4, 0xFF9CA3AF);
+            ctx.drawTextWithShadow(font, label, 8, 4, current.colText != null ? text() : 0xFF9CA3AF);
             ctx.drawTextWithShadow(font, value, 14 + lw, 4, color);
         }, w, 16);
     }
@@ -197,12 +208,22 @@ public class WibexHud implements ClientModInitializer {
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate((int) (e.x * ctx.getScaledWindowWidth()), (int) (e.y * ctx.getScaledWindowHeight()));
         ctx.getMatrices().scale(scale, scale);
+        current = e;
         body.run();
+        current = null;
         ctx.getMatrices().popMatrix();
     }
 
     public static boolean loadImage(Element e) {
         try {
+            if (e.file.toLowerCase().endsWith(".gif")) {
+                e.frames = Gif.load(IMAGES.resolve(e.file));
+                if (e.frames.isEmpty()) return false;
+                e.tex = e.frames.get(0).id();
+                e.texW = e.frames.get(0).w();
+                e.texH = e.frames.get(0).h();
+                return true;
+            }
             // PNG, JPG, JFIF, GIF (первый кадр) и BMP переводим в PNG в памяти
             var src = javax.imageio.ImageIO.read(IMAGES.resolve(e.file).toFile());
             if (src == null) return false;

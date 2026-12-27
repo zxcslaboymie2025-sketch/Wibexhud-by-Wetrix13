@@ -91,7 +91,7 @@ public class Widgets {
             float hp = t == null ? 14 : t.getHealth(), max = t == null ? 20 : t.getMaxHealth();
             WibexHud.draw(ctx, element("target"), () -> {
                 WibexHud.panel(ctx, 0, 0, 130, 30);
-                ctx.drawTextWithShadow(mc.textRenderer, name, 8, 5, 0xFFFFFFFF);
+                ctx.drawTextWithShadow(mc.textRenderer, name, 8, 5, WibexHud.text());
                 ctx.drawTextWithShadow(mc.textRenderer, String.format("%.1f HP", hp), 8, 16, WibexHud.GREEN);
                 ctx.fill(8, 26, 122, 28, 0x40FFFFFF);
                 ctx.fill(8, 26, 8 + (int) (114 * Math.min(1, hp / Math.max(1, max))), 28, WibexHud.accent());
@@ -134,8 +134,8 @@ public class Widgets {
 
     private static void key(DrawContext ctx, String label, int x, int y, int w, boolean pressed) {
         var font = MinecraftClient.getInstance().textRenderer;
-        WibexHud.round(ctx, x, y, w, 20, pressed ? WibexHud.accent() : 0xB0101018);
-        ctx.drawCenteredTextWithShadow(font, label, x + w / 2, y + 6, 0xFFFFFFFF);
+        WibexHud.round(ctx, x, y, w, 20, pressed ? WibexHud.accent() : WibexHud.panelFill());
+        ctx.drawCenteredTextWithShadow(font, label, x + w / 2, y + 6, WibexHud.text());
     }
 
     private static void line(DrawContext ctx, String id, String text) { list(ctx, id, List.of(text)); }
@@ -148,7 +148,7 @@ public class Widgets {
         int width = w + 16, height = lines.size() * 11 + 5;
         WibexHud.draw(ctx, element(id), () -> {
             WibexHud.panel(ctx, 0, 0, width, height);
-            for (int i = 0; i < lines.size(); i++) ctx.drawTextWithShadow(font, lines.get(i), 8, 4 + i * 11, 0xFFFFFFFF);
+            for (int i = 0; i < lines.size(); i++) ctx.drawTextWithShadow(font, lines.get(i), 8, 4 + i * 11, WibexHud.text());
         }, width, height);
     }
 }
