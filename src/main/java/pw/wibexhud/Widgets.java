@@ -81,7 +81,8 @@ public class Widgets {
 
         if (on("eye")) WibexHud.draw(ctx, element("eye"), () -> {
             WibexHud.round(ctx, 0, 0, Eye.W, Eye.H, 0x90000000);
-            Eye.draw(ctx);
+            var eyePos = element("eye");
+            Eye.draw(ctx, eyePos.x * ctx.getScaledWindowWidth() + eyePos.w / 2f, eyePos.y * ctx.getScaledWindowHeight() + eyePos.h / 2f);
         }, Eye.W, Eye.H);
 
         LivingEntity t = target();

@@ -42,7 +42,12 @@ public class WidgetsScreen extends Screen {
         button("Мой текст (art.txt)", width / 2 - 152, 196, 100, () -> Util.getOperatingSystem().open(Art.textFile().toFile()));
         button("Папка для art.gif", width / 2 - 50, 196, 100, () -> Util.getOperatingSystem().open(WibexHud.DIR.toFile()));
         button("Обновить", width / 2 + 52, 196, 100, Art::reload);
-        button("Выбрать 3D цветок", width / 2 - 100, 218, 200, () -> client.setScreen(new FlowerScreen()));
+        button("Выбрать 3D цветок", width / 2 - 152, 218, 150, () -> client.setScreen(new FlowerScreen()));
+        button(c.menuEye ? "✔ Глаз в меню" : "✖ Глаз в меню", width / 2 + 2, 218, 150, () -> {
+            c.menuEye = !c.menuEye;
+            WibexHud.save();
+            clearAndInit();
+        });
         button("Расставить на экране", width / 2 - 152, height - 28, 150, () -> client.setScreen(new EditorScreen()));
         button("Назад", width / 2 + 2, height - 28, 150, () -> client.setScreen(new AdminScreen()));
     }

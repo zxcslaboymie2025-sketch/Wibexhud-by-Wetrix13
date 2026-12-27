@@ -9,7 +9,8 @@ public class Eye {
     static final int COLS = 56, ROWS = 30, W = COLS * 3, H = ROWS * 4;
     private static float gx, gy;
 
-    static void draw(DrawContext ctx) {
+    // cx, cy: центр глаза на экране
+    static void draw(DrawContext ctx, float cx, float cy) {
         MinecraftClient mc = MinecraftClient.getInstance();
         float tx = 0, ty = 0;
         var t = Widgets.target();
@@ -20,8 +21,13 @@ public class Eye {
             tx = MathHelper.clamp(MathHelper.wrapDegrees(yaw - mc.player.getYaw()) / 45f, -1, 1);
             ty = MathHelper.clamp((pitch - mc.player.getPitch()) / 35f, -1, 1);
         }
-        gx += (tx - gx) * 0.12f;
-        gy += (ty - gy) * 0.12f;
+        if (mc.currentScreen != null) { // в меню следим за курсором
+            gx = MathHelper.clamp((float) (mc.mouse.getScaledX(mc.getWindow()) - cx) / 120f, -1, 1);
+            gy = MathHelper.clamp((float) (mc.mouse.getScaledY(mc.getWindow()) - cy) / 90f, -1, 1);
+        } else {
+            gx += (tx - gx) * 0.12f;
+            gy += (ty - gy) * 0.12f;
+        }
 
         long now = System.currentTimeMillis();
         long b = now % 5000;

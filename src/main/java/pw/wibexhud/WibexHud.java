@@ -2,6 +2,7 @@ package pw.wibexhud;
 
 import com.google.gson.Gson;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
@@ -39,7 +40,7 @@ public class WibexHud implements ClientModInitializer {
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
         public int flower = 17;
-        public boolean flowerCycle;
+        public boolean flowerCycle, menuEye = true;
         public Set<String> enabled = new LinkedHashSet<>(List.of("fps", "ping", "armor", "alerts", "eye"));
         public Map<String, Element> widgets = new HashMap<>();
         public String pupilColor = "222222", irisColor = "8B5CF6", eyeColor = "E5E7EB";
@@ -61,6 +62,18 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("wibexhud", "main"));
         KeyBinding punish = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.punish", GLFW.GLFW_KEY_J, cat));
         ChatWatch.register();
+        // маленький глаз в углу любого меню
+        ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {
+            if (screen instanceof LockScreen || screen instanceof LetterScreen || screen instanceof EditorScreen) return;
+            ScreenEvents.afterRender(screen).register((s, ctx, mx, my, delta) -> {
+                if (!config.menuEye || client.player == null) return;
+                ctx.getMatrices().pushMatrix();
+                ctx.getMatrices().translate(4, 4);
+                ctx.getMatrices().scale(0.4f, 0.4f);
+                Eye.draw(ctx, 4 + Eye.W * 0.2f, 4 + Eye.H * 0.2f);
+                ctx.getMatrices().popMatrix();
+            });
+        });
         LockScreen.register();
         Commands.load();
         Widgets.register();
