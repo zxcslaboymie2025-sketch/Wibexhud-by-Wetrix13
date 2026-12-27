@@ -11,7 +11,7 @@ import java.util.*;
 // Шуточный "винлокер": только внутри игры, по истечении минуты закрывает Minecraft
 public class LockScreen extends Screen {
     private static final String PASSWORD = "бабаечкалучшая";
-    private static final int COLS = 31, ROWS = 17, EW = 66, EH = 48;
+    private static final int EW = 66, EH = 50;
     private static long deadline;
     private static String typed = "";
 
@@ -79,42 +79,9 @@ public class LockScreen extends Screen {
 
         ctx.getMatrices().pushMatrix();
         ctx.getMatrices().translate(x, y);
-        ctx.getMatrices().scale(0.35f, 0.35f); // клетка 6x8 единиц шрифта
-        StringBuilder run = new StringBuilder();
-        for (int row = 0; row < ROWS; row++) {
-            int color = 0, start = 0;
-            for (int col = 0; col <= COLS; col++) {
-                int next = col == COLS ? 0 : pixel(col, row, cx, cy, open);
-                if (next != color) {
-                    if (color != 0) ctx.drawText(textRenderer, run.toString(), start * 6, row * 8, color, false);
-                    run.setLength(0);
-                    color = next;
-                    start = col;
-                }
-                if (next != 0) run.append((col * 7 + row * 5 + n) % 3 == 0 ? '1' : '0');
-            }
-        }
+        ctx.getMatrices().scale(0.27f, 0.27f);
+        Eye.paint(ctx, 41, 23, cx * 2.2f, cy * 4, open, 0xFFFF4646, 0xFFFF6E14, 0xFF200000);
         ctx.getMatrices().popMatrix();
-    }
-
-    // цвет клетки глаза, 0 = пусто
-    private static int pixel(int col, int row, float cx, float cy, float open) {
-        float x = (col + 0.5f) / COLS * 2 - 1, y = (row + 0.5f) / ROWS * 2 - 1;
-        float arc = Math.max(0, 1 - x * x);
-        float top = -0.6f * (float) Math.pow(arc, 0.75) * open, bottom = 0.52f * arc * open;
-        if (y > top && y < bottom) {
-            float dx = x - cx, dy = (y - cy) * 0.73f, r = (float) Math.sqrt(dx * dx + dy * dy);
-            if (Math.hypot(dx - 0.11, dy + 0.11) < 0.08) return 0xFFFFFFFF; // блик
-            if (r < 0.15f) return 0; // зрачок: чёрная пустота
-            if (r < 0.22f) return 0xFFFFC040;
-            if (r < 0.37f) return Math.sin(Math.atan2(dy, dx) * 12) > 0 ? 0xFFFF4020 : 0xFFE01000;
-            if (r < 0.43f) return 0; // тёмный зазор вокруг радужки
-            return y - top < 0.14f || Math.abs(x) > 0.7f ? 0xFF2E0606 : 0xFF581010;
-        }
-        if (Math.abs(y - top) < 0.09f || Math.abs(y - bottom) < 0.07f) return 0xFFFF3030; // веки
-        if (y < top && y > top - 0.28f && Math.abs(x) < 0.85f && Math.floorMod(col * 2 + row * (x < 0 ? 1 : -1), 6) == 0)
-            return 0xFFA01010; // ресницы
-        return 0;
     }
 
     @Override

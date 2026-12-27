@@ -20,6 +20,11 @@ public class EditorScreen extends Screen {
 
     @Override
     protected void init() {
+        addDrawableChild(FlatButton.builder(Text.literal("Поменять местами"), b -> {
+            swapping = true;
+            first = null;
+            status = "Нажми на первую картинку";
+        }).dimensions(width / 2 - 60, height - 80, 120, 20).build());
         addDrawableChild(FlatButton.builder(Text.literal("Папка картинок"), b -> Util.getOperatingSystem().open(WibexHud.IMAGES.toFile()))
                 .tooltip(Tooltip.of(Text.literal("Положи сюда картинку, затем нажми «Добавить из папки»"))).dimensions(width / 2 - 154, height - 28, 100, 20).build());
         addDrawableChild(FlatButton.builder(Text.literal("Добавить из папки"), b -> addFromFolder())
@@ -29,6 +34,19 @@ public class EditorScreen extends Screen {
     }
 
     private String status = "";
+    private boolean swapping;
+    private WibexHud.Element first;
+
+    // меняем файлы местами, видимый размер каждого места сохраняется
+    private void swap(WibexHud.Element a, WibexHud.Element b) {
+        float sizeA = a.scale * Math.max(a.texW, a.texH), sizeB = b.scale * Math.max(b.texW, b.texH);
+        String file = a.file; a.file = b.file; b.file = file;
+        var tex = a.tex; a.tex = b.tex; b.tex = tex;
+        int w = a.texW; a.texW = b.texW; b.texW = w;
+        int h = a.texH; a.texH = b.texH; b.texH = h;
+        a.scale = sizeA / Math.max(1, Math.max(a.texW, a.texH));
+        b.scale = sizeB / Math.max(1, Math.max(b.texW, b.texH));
+    }
 
     private void addFromFolder() {
         try (var files = Files.list(WibexHud.IMAGES)) {
@@ -72,7 +90,16 @@ public class EditorScreen extends Screen {
         if (super.mouseClicked(click, doubled)) return true;
         var e = at(click.x(), click.y());
         if (e == null) return false;
-        if (click.button() == 1 && e.file != null) WibexHud.config.images.remove(e);
+        if (swapping) {
+            if (e.file == null) status = "Это не картинка";
+            else if (first == null) { first = e; status = "Теперь нажми на вторую картинку"; }
+            else {
+                if (first != e) swap(first, e);
+                swapping = false;
+                first = null;
+                status = "Картинки поменялись местами";
+            }
+        } else if (click.button() == 1 && e.file != null) WibexHud.config.images.remove(e);
         else { dragged = e; dx = click.x() - e.x * width; dy = click.y() - e.y * height; }
         return true;
     }

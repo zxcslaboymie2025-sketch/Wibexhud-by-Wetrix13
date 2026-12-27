@@ -145,6 +145,9 @@ public class AdminScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mx, int my, float d) {
         super.render(ctx, mx, my, d);
+        if (binding == null) // логотип рядом с названием
+            ctx.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,
+                    net.minecraft.util.Identifier.of("wibexhud", "icon.png"), width / 2 - 56, 1, 0f, 0f, 16, 16, 16, 16);
         ctx.drawCenteredTextWithShadow(textRenderer, binding == null ? "Админ-меню"
                 : "Нажми клавишу (Esc: отмена, Delete: убрать)", width / 2, 5, binding == null ? WibexHud.WHITE : WibexHud.YELLOW);
     }

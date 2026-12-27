@@ -40,7 +40,7 @@ public class WibexHud implements ClientModInitializer {
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
         public int flower = 17;
-        public boolean flowerCycle, menuEye = true;
+        public boolean flowerCycle, menuEye = true, tabMarks = true, customMenu = true;
         public Set<String> enabled = new LinkedHashSet<>(List.of("fps", "ping", "armor", "alerts", "eye"));
         public Map<String, Element> widgets = new HashMap<>();
         public String pupilColor = "222222", irisColor = "8B5CF6", eyeColor = "E5E7EB";
@@ -62,6 +62,9 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("wibexhud", "main"));
         KeyBinding punish = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.punish", GLFW.GLFW_KEY_J, cat));
         ChatWatch.register();
+        TabMarks.load();
+        MainMenuScreen.register();
+        KeyBinding log = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.log", GLFW.GLFW_KEY_K, cat));
         // маленький глаз в углу любого меню
         ScreenEvents.AFTER_INIT.register((client, screen, sw, sh) -> {
             if (screen instanceof LockScreen || screen instanceof LetterScreen || screen instanceof EditorScreen) return;
@@ -69,8 +72,8 @@ public class WibexHud implements ClientModInitializer {
                 if (!config.menuEye || client.player == null) return;
                 ctx.getMatrices().pushMatrix();
                 ctx.getMatrices().translate(4, 4);
-                ctx.getMatrices().scale(0.4f, 0.4f);
-                Eye.draw(ctx, 4 + Eye.W * 0.2f, 4 + Eye.H * 0.2f);
+                ctx.getMatrices().scale(0.5f, 0.5f);
+                Eye.draw(ctx, 4 + Eye.W * 0.25f, 4 + Eye.H * 0.25f);
                 ctx.getMatrices().popMatrix();
             });
         });
@@ -85,6 +88,7 @@ public class WibexHud implements ClientModInitializer {
             while (menu.wasPressed()) mc.setScreen(new AdminScreen());
             while (edit.wasPressed()) mc.setScreen(new EditorScreen());
             while (punish.wasPressed()) ChatWatch.openLatest(mc);
+            while (log.wasPressed()) mc.setScreen(new ChatLogScreen());
             checkArmor(mc);
             Commands.tickBinds(mc);
             Widgets.tick(mc);

@@ -54,9 +54,16 @@ public class ThemeScreen extends Screen {
         cmd.setText(c.sizeCommand);
         cmd.setChangedListener(v -> { if (v.contains("{value}")) { c.sizeCommand = v.startsWith("/") ? v.substring(1) : v; WibexHud.save(); } });
         addDrawableChild(cmd);
-        button("не нажимать", width - 100, 6, 94, LockScreen::start)
-                .setMessage(Text.literal("не нажимать").withColor(0xFF5555));
-        button("Назад", width / 2 - 50, height - 28, 100, () -> client.setScreen(new AdminScreen()));
+        if (client.player != null) // в главном меню шутка не запускается
+            button("не нажимать", width - 100, 6, 94, LockScreen::start)
+                    .setMessage(Text.literal("не нажимать").withColor(0xFF5555));
+        button(c.customMenu ? "✔ Своё меню" : "✖ Своё меню", 6, 6, 94, () -> {
+            c.customMenu = !c.customMenu;
+            MainMenuScreen.vanilla = false;
+            WibexHud.save();
+            clearAndInit();
+        });
+        button("Назад", width / 2 - 50, height - 28, 100, () -> client.setScreen(client.player == null ? new MainMenuScreen() : new AdminScreen()));
     }
 
     private void nextImage() {
