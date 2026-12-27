@@ -91,6 +91,12 @@ public class ColorScreen extends Screen {
             else t.parts().get(part).set().accept(null);
             WibexHud.save();
         });
+        if (target == 1) { // моргание
+            button("-", width / 2 + 10, 168, 20, () -> { c.blinkPause = Math.max(1, c.blinkPause - 1); WibexHud.save(); });
+            button("+", width / 2 + 130, 168, 20, () -> { c.blinkPause = Math.min(30, c.blinkPause + 1); WibexHud.save(); });
+            button("-", width / 2 + 10, 190, 20, () -> { c.blinkMs = Math.min(900, c.blinkMs + 50); WibexHud.save(); });
+            button("+", width / 2 + 130, 190, 20, () -> { c.blinkMs = Math.max(100, c.blinkMs - 50); WibexHud.save(); });
+        }
         int y = height - 52;
         button(c.arrow ? "✔ Стрелка" : "✖ Стрелка", width / 2 - 154, y, 90, () -> { c.arrow = !c.arrow; WibexHud.save(); clearAndInit(); });
         button(c.lowHp ? "✔ Тревога HP" : "✖ Тревога HP", width / 2 - 60, y, 100, () -> { c.lowHp = !c.lowHp; WibexHud.save(); clearAndInit(); });
@@ -152,6 +158,12 @@ public class ColorScreen extends Screen {
         }
         ctx.fill(cx - R + (int) (bright * (R * 2 - 1)), cy + R + 6, cx - R + (int) (bright * (R * 2 - 1)) + 2, cy + R + 18, 0xFFFF4040);
         String hex = t.parts().get(part).get().get();
+        if (target == 1) {
+            var cfg = WibexHud.config;
+            ctx.drawCenteredTextWithShadow(textRenderer, "раз в " + cfg.blinkPause + " с", width / 2 + 80, 174, 0xFFFFFFFF);
+            // чем меньше длительность, тем выше скорость: от 1 до 17
+            ctx.drawCenteredTextWithShadow(textRenderer, "скорость " + ((900 - cfg.blinkMs) / 50 + 1), width / 2 + 80, 196, 0xFFFFFFFF);
+        }
         ctx.fill(width / 2 + 10, 146, width / 2 + 120, 164, hex == null ? 0x40FFFFFF : WibexHud.color(hex, 255));
         ctx.drawCenteredTextWithShadow(textRenderer, hex == null ? "стандартный" : "выбран", width / 2 + 65, 151, 0xFFFFFFFF);
         ctx.drawCenteredTextWithShadow(textRenderer, "HP ≤ " + WibexHud.config.lowHpAt, width / 2 + 99, height - 46, 0xFFFF8080);

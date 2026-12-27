@@ -1,7 +1,11 @@
 package pw.wibexhud;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 
 // Глаз из нулей и единиц
@@ -37,23 +41,69 @@ public class Eye {
             gx += (tx - gx) * 0.12f;
             gy += (ty - gy) * 0.12f;
         }
-        long b = System.currentTimeMillis() % 5000;
-        float open = b < 200 ? Math.abs(b - 100) / 100f : 1; // моргание
         var c = WibexHud.config;
-        ctx.getMatrices().pushMatrix();
-        ctx.getMatrices().scale(1 / 3f, 1 / 3f);
-        secret = true; // нули и единицы несут скрытое слово
-        paint(ctx, 84, 46, gx, gy, open, WibexHud.color(c.eyeColor, 255), WibexHud.color(c.irisColor, 255), WibexHud.color(c.pupilColor, 255));
-        secret = false;
-        ctx.getMatrices().popMatrix();
+        long b = System.currentTimeMillis() % Math.max(1000, c.blinkPause * 1000L);
+        float open = b < c.blinkMs ? Math.abs(b - c.blinkMs / 2f) / (c.blinkMs / 2f) : 1; // моргание
+        LIVE.draw(ctx, gx, gy, open);
     }
 
-    // тот же глаз крупно и неподвижно: размер 504x368 единиц
-    static void big(DrawContext ctx) {
-        var c = WibexHud.config;
-        secret = true;
-        paint(ctx, 84, 46, 0, 0, 1, WibexHud.color(c.eyeColor, 255), WibexHud.color(c.irisColor, 255), WibexHud.color(c.pupilColor, 255));
-        secret = false;
+    // тот же глаз крупно и неподвижно, в тех же размерах W x H
+    static void big(DrawContext ctx) { BIG.draw(ctx, 0, 0, 1); }
+
+    private static final Picture LIVE = new Picture("eye_live"), BIG = new Picture("eye_big");
+    private static final int[][] DIGITS = {{7, 5, 5, 5, 7}, {2, 6, 2, 2, 7}};
+
+    // Глаз рисуется в картинку 336x276: каждая цифра 3x5 пикселей, поэтому не расплывается
+    private static class Picture {
+        private final Identifier id;
+        private NativeImage img;
+        private NativeImageBackedTexture texture;
+        private String last = "";
+
+        Picture(String name) { id = Identifier.of("wibexhud", name); }
+
+        void draw(DrawContext ctx, float lookX, float lookY, float open) {
+            if (texture == null) {
+                img = new NativeImage(336, 276, true);
+                texture = new NativeImageBackedTexture(() -> "eye", img);
+                MinecraftClient.getInstance().getTextureManager().registerTexture(id, texture);
+            }
+            var c = WibexHud.config;
+            String key = Math.round(lookX * 60) + " " + Math.round(lookY * 60) + " " + Math.round(open * 20)
+                    + c.eyeColor + c.irisColor + c.pupilColor;
+            if (!key.equals(last)) { // перерисовываем, только когда что-то изменилось
+                last = key;
+                fill(0, 0, 336, 276, 0);
+                render(lookX, lookY, open, WibexHud.color(c.eyeColor, 255), WibexHud.color(c.irisColor, 255),
+                        WibexHud.color(c.pupilColor, 255));
+                texture.upload();
+            }
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0f, 0f, W, H, W, H);
+        }
+
+        private void fill(int x, int y, int w, int h, int color) {
+            for (int i = x; i < x + w; i++)
+                for (int j = y; j < y + h; j++) img.setColorArgb(i, j, color);
+        }
+
+        private void render(float lookX, float lookY, float open, int eye, int iris, int pupil) {
+            int n = 0;
+            for (int row = 0; row < 46; row++)
+                for (int col = 0; col < 84; col++) {
+                    float x = (col + 0.5f) / 84 * 2 - 1, y = (row + 0.5f) / 46 * 2 - 1;
+                    int color = pixel(x, y, col, row, lookX, lookY, open, eye, iris, pupil);
+                    if (color == 0) continue;
+                    float ex = x / 0.9f, arc = Math.max(0, 1 - ex * ex);
+                    boolean ball = Math.abs(ex) < 1 && y > -0.56f * (float) Math.pow(arc, 0.7) * open
+                            && y < 0.44f * (float) Math.pow(arc, 0.9) * open;
+                    // приглушённая подложка даёт цельную форму, цифры поверх яркие
+                    if (ball) fill(col * 4, row * 6, 4, 6, color & 0xFFFFFF | 0x66000000);
+                    int digit = BITS.charAt(n++ % BITS.length()) - '0';
+                    for (int gy2 = 0; gy2 < 5; gy2++)
+                        for (int gx2 = 0; gx2 < 3; gx2++)
+                            if ((DIGITS[digit][gy2] & (4 >> gx2)) != 0) img.setColorArgb(col * 4 + gx2, row * 6 + gy2, color);
+                }
+        }
     }
 
     // сетка cols x rows, клетка 6x8 единиц; одинаковые цвета в строке рисуются одним куском

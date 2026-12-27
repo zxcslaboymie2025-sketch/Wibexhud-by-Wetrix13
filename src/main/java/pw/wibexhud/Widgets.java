@@ -31,17 +31,41 @@ public class Widgets {
 
     static void register() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
-            if (world.isClient() && entity instanceof PlayerEntity p) { target = p; hitTime = System.currentTimeMillis(); }
+            if (world.isClient() && entity instanceof PlayerEntity p) {
+                target = p;
+                hitTime = System.currentTimeMillis();
+                hitId = p.getUuid();
+                hitName = p.getName().getString();
+                hitPos = new net.minecraft.util.math.Vec3d(p.getX(), p.getY(), p.getZ());
+            }
             return ActionResult.PASS;
         });
     }
+
+    private static java.util.UUID hitId;
+    private static String hitName = "";
+    private static net.minecraft.util.math.Vec3d hitPos;
+
+    // где сейчас (или где был последний раз) ударенный игрок; null через 30 секунд
+    static net.minecraft.util.math.Vec3d hitPosition() {
+        if (hitId == null || System.currentTimeMillis() - hitTime > 30_000) return null;
+        var world = MinecraftClient.getInstance().world;
+        var p = world == null ? null : world.getPlayerByUuid(hitId);
+        if (p != null) hitPos = new net.minecraft.util.math.Vec3d(p.getX(), p.getY(), p.getZ());
+        return hitPos;
+    }
+
+    static String hitName() { return hitName; }
 
     static LivingEntity target() {
         return target != null && target.isAlive() && System.currentTimeMillis() - hitTime < 8000 ? target : null;
     }
 
     static void tick(MinecraftClient mc) {
-        if (mc.player == null) return;
+        if (mc.player == null) {
+            hitId = null; // вышел с сервера
+            return;
+        }
         speed = Math.hypot(mc.player.getX() - lastX, mc.player.getZ() - lastZ) * 20;
         lastX = mc.player.getX();
         lastZ = mc.player.getZ();

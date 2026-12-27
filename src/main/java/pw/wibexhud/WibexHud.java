@@ -43,7 +43,7 @@ public class WibexHud implements ClientModInitializer {
         public float hudScale = 1;
         public int flower = 17;
         public boolean flowerCycle, menuEye = true, tabMarks = true, customMenu = true, arrow = true, lowHp = true;
-        public int lowHpAt = 8;
+        public int lowHpAt = 8, blinkPause = 5, blinkMs = 200;
         public String arrowColor = "B00000";
         public Set<String> enabled = new LinkedHashSet<>(List.of("fps", "ping", "armor", "alerts", "eye"));
         public Map<String, Element> widgets = new HashMap<>();
