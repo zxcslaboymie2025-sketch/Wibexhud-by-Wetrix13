@@ -38,6 +38,11 @@ public class WibexHud implements ClientModInitializer {
         public int warnPercent = 10;
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
+        public int flower = 17;
+        public boolean flowerCycle;
+        public Set<String> enabled = new LinkedHashSet<>(List.of("fps", "ping", "armor", "alerts", "eye"));
+        public Map<String, Element> widgets = new HashMap<>();
+        public String pupilColor = "222222", irisColor = "8B5CF6", eyeColor = "E5E7EB";
         public String sizeCommand = "attribute @s minecraft:scale base set {value}", lastSize = "0.5";
         public Map<String, Integer> binds = new HashMap<>();
         public Element alerts = new Element(0.66f, 0.25f);
@@ -56,7 +61,11 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding.Category cat = KeyBinding.Category.create(Identifier.of("wibexhud", "main"));
         KeyBinding punish = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.punish", GLFW.GLFW_KEY_J, cat));
         ChatWatch.register();
+        LockScreen.register();
         Commands.load();
+        Widgets.register();
+        NotesScreen.load();
+        KeyBinding notes = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.notes", GLFW.GLFW_KEY_N, cat));
         KeyBinding menu = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.menu", GLFW.GLFW_KEY_RIGHT_SHIFT, cat));
         KeyBinding edit = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.edit", GLFW.GLFW_KEY_H, cat));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -65,6 +74,8 @@ public class WibexHud implements ClientModInitializer {
             while (punish.wasPressed()) ChatWatch.openLatest(mc);
             checkArmor(mc);
             Commands.tickBinds(mc);
+            Widgets.tick(mc);
+            while (notes.wasPressed()) mc.setScreen(new NotesScreen());
         });
         HudElementRegistry.addLast(Identifier.of("wibexhud", "hud"), (ctx, tick) -> {
             MinecraftClient mc = MinecraftClient.getInstance();
@@ -98,16 +109,17 @@ public class WibexHud implements ClientModInitializer {
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED, e.tex, 0, 0, 0f, 0f, e.texW, e.texH, e.texW, e.texH);
         }, e.texW, e.texH);
         int fps = mc.getCurrentFps();
-        stat(ctx, config.fps, "FPS", String.valueOf(fps), fps >= 60 ? GREEN : fps >= 30 ? YELLOW : RED);
+        if (Widgets.on("fps")) stat(ctx, config.fps, "FPS", String.valueOf(fps), fps >= 60 ? GREEN : fps >= 30 ? YELLOW : RED);
         var entry = mc.getNetworkHandler() == null || mc.player == null ? null
                 : mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
         int ms = entry == null ? -1 : entry.getLatency();
-        stat(ctx, config.ping, "PING", ms < 0 ? "—" : ms + " ms", ms < 80 ? GREEN : ms < 150 ? YELLOW : RED);
+        if (Widgets.on("ping")) stat(ctx, config.ping, "PING", ms < 0 ? "—" : ms + " ms", ms < 80 ? GREEN : ms < 150 ? YELLOW : RED);
 
-        ChatWatch.render(ctx, preview);
+        if (Widgets.on("alerts")) ChatWatch.render(ctx, preview);
+        Widgets.render(ctx, preview);
 
         List<ItemStack> low = mc.player == null ? List.of() : lowArmor(mc);
-        if (low.isEmpty() && !preview) return;
+        if (!Widgets.on("armor") || low.isEmpty() && !preview) return;
         draw(ctx, config.armor, () -> {
             var font = mc.textRenderer;
             if (low.isEmpty()) {
@@ -212,7 +224,7 @@ public class WibexHud implements ClientModInitializer {
     private static void load() {
         try {
             Files.createDirectories(IMAGES);
-            Path hud = DIR.resolve("hud.json"), rules = DIR.resolve("rules.txt");
+            Path hud = DIR.resolve("hud.json"), rules = DIR.resolve("rules-v3.txt");
             if (Files.exists(hud)) config = new Gson().fromJson(Files.readString(hud), Config.class);
             // старая команда /size принадлежала FAWE
             if (config.sizeCommand.equals("size {value}")) config.sizeCommand = new Config().sizeCommand;

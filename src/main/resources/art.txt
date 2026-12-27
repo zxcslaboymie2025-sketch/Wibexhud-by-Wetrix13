@@ -1,0 +1,29 @@
+// WibeX HUD. Замени этот текст на свой.
+public class Guardian {
+    private final Set<String> players = new HashSet<>();
+    private int warnings = 0;
+
+    public void onJoin(String nick) {
+        players.add(nick);
+        greet(nick);
+    }
+
+    public void onTick(Server server) {
+        for (String nick : players) {
+            if (server.isFlooding(nick)) {
+                warnings++;
+                log("flood: " + nick);
+            }
+        }
+    }
+
+    // цветы распускаются, код печатается
+    private Flower bloom(float time) {
+        float petals = (float) Math.sin(time * 2.5f);
+        return new Flower(petals, Color.PINK);
+    }
+
+    private void greet(String nick) {
+        log("Привет, " + nick + "!");
+    }
+}

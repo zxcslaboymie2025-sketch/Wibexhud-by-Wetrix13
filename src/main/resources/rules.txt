@@ -1,65 +1,69 @@
 # Вкладка|Пункт|Название|Команда|Сроки
 # {nick} {time} {reason} подставляются сами. Команду без {nick} меню отправляет сразу.
-# Команд warn/ban/banip в документе нет: замени на серверные, если отличаются.
-Муты|4.1|Флуд сообщениями|tempmute {nick} {time} {reason}|30m
-Муты|4.1.1|Обход флуда твинками|tempmute {nick} {time} {reason}|4h
-Муты|4.1.2|Обход флуда объявлениями|tempmute {nick} {time} {reason}|6h
-Муты|4.2|Флуд символами|tempmute {nick} {time} {reason}|4h
-Муты|4.2.1|Капс|tempmute {nick} {time} {reason}|4h
-Муты|4.3|Организация флуда|tempmute {nick} {time} {reason}|4h
-Муты|4.3.1|Флуд: ответило 6+ человек|tempmute {nick} {time} {reason}|6h
-Муты|4.4|Неадекват, агрессия|tempmute {nick} {time} {reason}|3h,12h
-Муты|4.4.2|Оскорбления, угрозы|tempmute {nick} {time} {reason}|4h
-Муты|4.4.3|Мат|tempmute {nick} {time} {reason}|2h,4h
-Муты|4.4.4|Темы 18+|tempmute {nick} {time} {reason}|3h
+# Команд warn/ban/banip/kick в документе нет: замени на серверные, если отличаются.
+Муты|4.1|Флуд: 5+ похожих сообщений за минуту|tempmute {nick} {time} {reason}|30m
+Муты|4.1.1|Обход флуда твинками или сговором|tempmute {nick} {time} {reason}|4h
+Муты|4.1.2|Обход флуда через /bc|tempmute {nick} {time} {reason}|6h
+Муты|4.2|Флуд символами (больше 10)|tempmute {nick} {time} {reason}|4h
+Муты|4.2.1|Капс больше 50% (от 3 слов)|tempmute {nick} {time} {reason}|4h
+Муты|4.3|Организация флуда (+ в чат, опросы)|tempmute {nick} {time} {reason}|4h
+Муты|4.3.1|Организация флуда, ответило 6+ человек|tempmute {nick} {time} {reason}|6h
+Муты|4.3.1|Участие во флуде с 6+ ответами|tempmute {nick} {time} {reason}|4h
+Муты|4.4|Неадекват, чрезмерная агрессия|tempmute {nick} {time} {reason}|3h,12h
+Муты|4.4.2|Оскорбления, унижения, угрозы игрокам|tempmute {nick} {time} {reason}|4h
+Муты|4.4.3|Злоупотребление матом|tempmute {nick} {time} {reason}|2h,4h
+Муты|4.4.4|Аморальное поведение, темы 18+|tempmute {nick} {time} {reason}|3h
 Муты|4.4.5|Призывы к суициду|tempmute {nick} {time} {reason}|6h
-Муты|4.4.7|Критика проекта|tempmute {nick} {time} {reason}|3d
-Муты|4.5|Выпрашивание наказаний|tempmute {nick} {time} {reason}|2h
-Муты|4.5.1|Выпрашивание ресурсов|tempmute {nick} {time} {reason}|1h
-Муты|4.6|Дезинформация|tempmute {nick} {time} {reason}|12h,4d
-Муты|4.6.1|Вне-игровой обман|tempmute {nick} {time} {reason}|6h
-Муты|4.7|Сторонние проекты|tempmute {nick} {time} {reason}|1d,3d
-Муты|4.8|Упоминание/оскорбление родителей|tempmute {nick} {time} {reason}|10h,20h,24h
+Муты|4.4.7|Публичная критика проекта|tempmute {nick} {time} {reason}|3d
+Муты|4.5|Выпрашивание снятия/выдачи наказаний|tempmute {nick} {time} {reason}|2h
+Муты|4.5.1|Выпрашивание ресурсов у персонала|tempmute {nick} {time} {reason}|1h
+Муты|4.6|Дезинформация игроков|tempmute {nick} {time} {reason}|12h,4d
+Муты|4.6.1|Обман игроков (Alt+F4, F3+C)|tempmute {nick} {time} {reason}|6h
+Муты|4.7|Упоминание сторонних проектов, соцсетей|tempmute {nick} {time} {reason}|1d
+Муты|4.7|Обход: упоминание сторонних проектов|tempmute {nick} {time} {reason}|3d
+Муты|4.8|Оскорбительное упоминание родителей|tempmute {nick} {time} {reason}|10h
+Муты|4.8|Оскорбление родителей|tempmute {nick} {time} {reason}|20h,24h
 Муты|4.8.1|Оскорбление своих родителей|tempmute {nick} {time} {reason}|5d
-Муты|4.9|Политика|tempmute {nick} {time} {reason}|2d
-Муты|4.11|Оскорбление модерации|tempmute {nick} {time} {reason}|3d,5d,10d
-Муты|4.11.1|Оскорбление родных админов|tempmute {nick} {time} {reason}|5d
-Муты|4.11.2|Шутки над админами|tempmute {nick} {time} {reason}|4h
-Муты|4.11.3|Неуважение к админам|tempmute {nick} {time} {reason}|6h
-Муты|4.11.4|Угроза снятием админу|tempmute {nick} {time} {reason}|4h
-Муты|4.12.2|Неадекват с ютуберами|tempmute {nick} {time} {reason}|6h
-Муты|4.16|Реальные деньги|tempmute {nick} {time} {reason}|2d
-Муты|4.17|Звуки в голосовом чате|tempmute {nick} {time} {reason}|6h
-Баны|4.4.6|Оскорбление проекта|tempban {nick} {time} {reason}|30d
-Баны|4.7.1|Discord/Telegram контакты|tempban {nick} {time} {reason}|2d
+Муты|4.9|Политика, агитация (мут)|tempmute {nick} {time} {reason}|2d
+Муты|4.11|Оскорбление модерации и администрации|tempmute {nick} {time} {reason}|3d,5d,10d
+Муты|4.11.1|Оскорбление родных администрации|tempmute {nick} {time} {reason}|5d
+Муты|4.11.2|Шутки и рофлы над админами/составом|tempmute {nick} {time} {reason}|4h
+Муты|4.11.3|Неадекватное общение с администрацией|tempmute {nick} {time} {reason}|6h
+Муты|4.11.4|Угроза админу снятием или наказанием|tempmute {nick} {time} {reason}|4h
+Муты|4.12.2|Неадекватное общение с ютуберами|tempmute {nick} {time} {reason}|6h
+Муты|4.16|Денежные операции с реальной валютой|tempmute {nick} {time} {reason}|2d
+Муты|4.17|Музыка и звуки в голосовом чате|tempmute {nick} {time} {reason}|6h
+Баны|2.2|Торговля за реальную валюту|ban {nick} {reason}|-
+Баны|2.3|Внутреннее вредительство проекту|ban {nick} {reason}|-
+Баны|4.4.6|Оскорбление или унижение проекта|tempban {nick} {time} {reason}|30d
+Баны|4.7.1|Discord/Telegram-контакты|tempban {nick} {time} {reason}|2d
+Баны|4.7.2|Реклама сторонних проектов|banip {nick} {reason}|-
+Баны|4.7.3|Реклама в ЛС, обход наказания|banip {nick} {reason}|-
 Баны|4.7.4|Вредоносные ссылки|tempban {nick} {time} {reason}|14d
-Баны|4.9|Политика|tempban {nick} {time} {reason}|3d,7d
-Баны|4.10|Выдача себя за админа|tempban {nick} {time} {reason}|3d
-Баны|4.10.1|Угрозы наказанием|tempban {nick} {time} {reason}|12h
-Баны|4.12|Оскорбление ютуберов|tempban {nick} {time} {reason}|1d,2d,3d,4d,5d
-Баны|4.12.1|Шутки над ютуберами|tempban {nick} {time} {reason}|1d
-Баны|4.13|Пропаганда|tempban {nick} {time} {reason}|7d
+Баны|4.9|Политика, агитация (бан)|tempban {nick} {time} {reason}|3d,7d
+Баны|4.10|Выдача себя за администрацию|tempban {nick} {time} {reason}|3d
+Баны|4.10.1|Угрозы баном, киком, мутом|tempban {nick} {time} {reason}|12h
+Баны|4.12|Оскорбление ютуберов проекта|tempban {nick} {time} {reason}|1d,2d,3d,4d,5d
+Баны|4.12.1|Шутки и рофлы над ютуберами|tempban {nick} {time} {reason}|1d
+Баны|4.13|Пропаганда нацизма, наркотиков, оружия и т.п.|tempban {nick} {time} {reason}|7d
 Баны|4.13|Бартер между играми|tempban {nick} {time} {reason}|4d
-Баны|4.14|Доксинг, сватинг|tempban {nick} {time} {reason}|30d
-Баны|4.15|Провокация на нарушения|tempban {nick} {time} {reason}|12h,2d,4d
+Баны|4.14|Доксинг, сватинг, угрозы этим|tempban {nick} {time} {reason}|30d
+Баны|4.14.1|Доксинг сотрудника (отключение аккаунта)|ban {nick} {reason}|-
+Баны|4.15|Провокация игроков на нарушения|tempban {nick} {time} {reason}|12h,2d,4d
 Баны|6.1.1|Заливы, багоюз|tempban {nick} {time} {reason}|25d
-Баны|6.1.3|Ловушки (+снос)|tempban {nick} {time} {reason}|25d
-Баны|6.1.5|Помеха персоналу|tempban {nick} {time} {reason}|6h
-Баны|6.2|Флуд командами (после кика)|tempban {nick} {time} {reason}|12h
-Баны|6.3|Текст на табличках/книгах|tempban {nick} {time} {reason}|5d,15d,30d
-Баны|6.4|Жалоба с оскорблениями|tempban {nick} {time} {reason}|3d
-Баны|6.4.1|Оскорбление высшей админ.|tempban {nick} {time} {reason}|5d
-Баны|6.6|Клан-нарушитель (основатель)|tempban {nick} {time} {reason}|5d,15d,30d
-Баны|2.2|Торговля за реал|ban {nick} {reason}|-
-Баны|2.3|Вред проекту|ban {nick} {reason}|-
-Баны|4.14.1|Доксинг сотрудника|ban {nick} {reason}|-
-Баны|6.1.2|Лаг-машины|ban {nick} {reason}|-
-Баны|6.1.4|Дюпы|ban {nick} {reason}|-
-Баны|6.5|Реклама читов|ban {nick} {reason}|-
-Баны|4.7.2|Реклама|banip {nick} {reason}|-
-Баны|4.7.3|Реклама в ЛС|banip {nick} {reason}|-
-Баны|6.7|Запрещённое ПО|tempbanip {nick} {time} {reason}|30d,50d
-Баны|6.9|Более 3 банов аккаунтов|tempbanip {nick} {time} {reason}|50d
+Баны|6.1.2|Лаг-машины (отключение аккаунта)|ban {nick} {reason}|-
+Баны|6.1.3|Ловушки без выхода (+ снос)|tempban {nick} {time} {reason}|25d
+Баны|6.1.4|Дюпы (отключение аккаунта)|ban {nick} {reason}|-
+Баны|6.1.5|Помеха работе персонала|tempban {nick} {time} {reason}|6h
+Баны|6.2|Флуд командами: сначала кик|kick {nick} {reason}|-
+Баны|6.2|Флуд командами после кика|tempban {nick} {time} {reason}|12h
+Баны|6.3|Нарушения на табличках, регионах, книгах|tempban {nick} {time} {reason}|5d,15d,30d
+Баны|6.4|Жалоба на высшую администрацию с оскорблениями|tempban {nick} {time} {reason}|3d
+Баны|6.4.1|Жалоба, оскорбляющая высшую администрацию|tempban {nick} {time} {reason}|5d
+Баны|6.5|Реклама и продажа читов, обмен ресурсами|ban {nick} {reason}|-
+Баны|6.6|Клан с нарушением правил (основателю)|tempban {nick} {time} {reason}|5d,10d,15d,20d,25d,30d
+Баны|6.7|Запрещённое ПО (выход 50 дней)|tempbanip {nick} {time} {reason}|30d,50d
+Баны|6.9|Более 3 забаненных аккаунтов|tempbanip {nick} {time} {reason}|50d
 Моды|Мод|ElytraSwap|tempban {nick} {time} {reason}|5d
 Моды|Мод|ArmorHotSwap|tempban {nick} {time} {reason}|5d
 Моды|Мод|Slippery|tempban {nick} {time} {reason}|50d
@@ -73,23 +77,23 @@
 Моды|Мод|Grass Bypass|tempban {nick} {time} {reason}|15d
 Моды|Мод|TopkaCasino|tempban {nick} {time} {reason}|15d
 Варны|6.8|Злоупотребление гм/богом|warn {nick} {reason}|-
-Курация|7.1|Вред проекту с правами|warn {nick} {reason}|-
-Курация|7.2|Провокация и наказание [сбво]|warn {nick} {reason}|-
-Курация|7.3|Права в своих целях [понижение]|warn {nick} {reason}|-
-Курация|7.4|Проверка без доказательств|warn {nick} {reason}|-
-Курация|7.5|Оскорбление игроков [ссво]|warn {nick} {reason}|-
-Курация|7.6|Раздача ресурсов|warn {nick} {reason}|-
-Курация|7.7|Наказание состава [сбво]|warn {nick} {reason}|-
-Курация|7.8|Опрос о наказании|warn {nick} {reason}|-
-Курация|7.9|Наказание без причины|warn {nick} {reason}|-
-Курация|7.10|Угрозы блокировкой|warn {nick} {reason}|-
-Курация|7.11|Не сданы доказательства|warn {nick} {reason}|-
-Курация|7.12|Превышение полномочий|warn {nick} {reason}|-
-Курация|7.13|Попрошайничество повышения|warn {nick} {reason}|-
-Курация|7.15|Читы после проверки [сбво]|warn {nick} {reason}|-
-Курация|7.16|Вступление в клан [сбво]|warn {nick} {reason}|-
-Курация|8.1|Самоуправство курации (снятие)|warn {nick} {reason}|-
-Курация|8.2|Самовольная смена ролей|warn {nick} {reason}|-
 КП|-|Режим слежки|kpspec|-
 КП|-|Начать/окончить проверку|c {nick}|-
 КП|-|Напоминание про /spec|!all кого пенит софт пишите /spec|-
+Курация|7.1|Вред проекту с правами|sc Нарушение {reason}: {nick}|-
+Курация|7.2|Провокация и наказание [сбво]|sc Нарушение {reason}: {nick} - сбво|-
+Курация|7.3|Права в своих целях [понижение, затем ссво]|sc Нарушение {reason}: {nick} - понижение, затем ссво|-
+Курация|7.4|Проверка без доказательств [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.5|Оскорбление игроков [ссво]|sc Нарушение {reason}: {nick} - ссво|-
+Курация|7.6|Раздача ресурсов [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.7|Наказание состава [сбво]|sc Нарушение {reason}: {nick} - сбво|-
+Курация|7.8|Опрос о наказании [понижение, затем ссво]|sc Нарушение {reason}: {nick} - понижение, затем ссво|-
+Курация|7.9|Наказание без причины [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.10|Угрозы блокировкой [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.11|Не сданы доказательства [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.12|Превышение полномочий [понижение, затем сбво]|sc Нарушение {reason}: {nick} - понижение, затем сбво|-
+Курация|7.13|Попрошайничество повышения [понижение до снятия, ссво]|sc Нарушение {reason}: {nick} - понижение до снятия, ссво|-
+Курация|7.15|Читы после проверки [сбво]|sc Нарушение {reason}: {nick} - сбво|-
+Курация|7.16|Вступление в клан [сбво]|sc Нарушение {reason}: {nick} - сбво|-
+Курация|8.1|Самоуправство [снятие и ЧС проекта]|sc Нарушение {reason}: {nick} - снятие и ЧС проекта|-
+Курация|8.2|Самовольная смена ролей [снятие и ЧС проекта]|sc Нарушение {reason}: {nick} - снятие и ЧС проекта|-

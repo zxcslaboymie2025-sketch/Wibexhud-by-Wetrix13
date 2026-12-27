@@ -96,6 +96,8 @@ public class AdminScreen extends Screen {
         }
         button("<", width / 2 - 100, height - 28, 30, () -> { page--; clearAndInit(); });
         button("Настройка HUD", width / 2 - 65, height - 28, 130, () -> client.setScreen(new EditorScreen()));
+        button("Виджеты", width / 2 - 170, height - 28, 66, () -> client.setScreen(new WidgetsScreen()));
+        button("Блокнот", width / 2 + 104, height - 28, 66, () -> client.setScreen(new NotesScreen()));
         button(">", width / 2 + 70, height - 28, 30, () -> { page++; clearAndInit(); });
     }
 

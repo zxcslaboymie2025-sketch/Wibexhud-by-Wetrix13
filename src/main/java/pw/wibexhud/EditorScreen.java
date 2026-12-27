@@ -57,10 +57,8 @@ public class EditorScreen extends Screen {
 
     private WibexHud.Element at(double mx, double my) {
         List<WibexHud.Element> all = new ArrayList<>(WibexHud.config.images);
-        all.add(WibexHud.config.fps);
-        all.add(WibexHud.config.ping);
-        all.add(WibexHud.config.armor);
-        all.add(WibexHud.config.alerts);
+        for (String id : Widgets.NAMES.keySet())
+            if (Widgets.on(id)) all.add(Widgets.element(id));
         for (int i = all.size() - 1; i >= 0; i--) {
             var e = all.get(i);
             double x = e.x * width, y = e.y * height;
