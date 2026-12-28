@@ -71,6 +71,23 @@ public class Cosmetic {
         return p;
     }
 
+    // скруглённый объёмный блок (для рюкзаков и карманов)
+    static Part soft(int color, float cx, float cy, float cz, float w, float h, float d) {
+        float[][] rings = {{-h / 2, 0.8f}, {-h / 2 + h * 0.06f, 0.95f}, {-h * 0.3f, 1}, {h * 0.3f, 1},
+                {h / 2 - h * 0.08f, 0.94f}, {h / 2, 0.74f}};
+        Part p = lathe(color, 0, 0, 0, 20, rings.clone());
+        int i = 0;
+        for (float[] q : p.v) {
+            float inset = rings[i / 20][1];
+            double a = Math.PI * 2 * (i % 20) / 20 + Math.PI / 20, c = Math.cos(a), s = Math.sin(a);
+            q[0] = cx + (float) (Math.signum(c) * Math.pow(Math.abs(c), 0.35)) * inset * w / 2;
+            q[1] = cy + rings[i / 20][0];
+            q[2] = cz + (float) (Math.signum(s) * Math.pow(Math.abs(s), 0.35)) * inset * d / 2;
+            i++;
+        }
+        return p;
+    }
+
     // тело вращения: кольца (высота, радиус). Из него получаются шар, цилиндр, конус, пирамида
     static Part lathe(int color, float cx, float cy, float cz, int sides, float[]... rings) {
         Part p = new Part();

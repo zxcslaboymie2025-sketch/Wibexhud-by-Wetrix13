@@ -193,10 +193,7 @@ public class ModelerScreen extends Screen {
 
     private List<Screened> scene() {
         List<Screened> out = new ArrayList<>();
-        List<Cosmetic.Part> body = List.of(Cosmetic.box(0, 0, 4, 0, 8, 8, 8), Cosmetic.box(0, 0, -6, 0, 8, 12, 4),
-                Cosmetic.box(0, -6, -6, 0, 4, 12, 4), Cosmetic.box(0, 6, -6, 0, 4, 12, 4),
-                Cosmetic.box(0, -2, -18, 0, 4, 12, 4), Cosmetic.box(0, 2, -18, 0, 4, 12, 4));
-        for (var part : body) for (int[] face : part.f) add(out, part, face, 0xFF6B7280, null, -1, null);
+        steve(out);
         var place = Cosmetics.place(model.name);
         for (var part : model.parts)
             for (int i = 0; i < part.f.size(); i++) {
@@ -206,6 +203,72 @@ public class ModelerScreen extends Screen {
             }
         out.sort(Comparator.comparingDouble(Screened::depth));
         return out;
+    }
+
+    private static List<float[]> skin; // квадратики Стива: 4 точки, цвет, нормаль
+
+    // Стив из настоящей текстуры игры
+    private static void loadSkin() {
+        if (skin != null) return;
+        skin = new ArrayList<>();
+        var res = net.minecraft.client.MinecraftClient.getInstance().getResourceManager()
+                .getResource(net.minecraft.util.Identifier.ofVanilla("textures/entity/player/wide/steve.png"));
+        if (res.isEmpty()) return;
+        try (var in = res.get().getInputStream(); var img = net.minecraft.client.texture.NativeImage.read(in)) {
+            //   u,  v,  w, h,  d, центр x, y, z
+            int[][] boxes = {{0, 0, 8, 8, 8, 0, 4, 0}, {16, 16, 8, 12, 4, 0, -6, 0}, {40, 16, 4, 12, 4, 6, -6, 0},
+                    {32, 48, 4, 12, 4, -6, -6, 0}, {0, 16, 4, 12, 4, 2, -18, 0}, {16, 48, 4, 12, 4, -2, -18, 0}};
+            for (int[] q : boxes) {
+                int u = q[0], v = q[1], w = q[2], h = q[3], d = q[4];
+                float x = q[5], y = q[6], z = q[7], hw = w / 2f, hh = h / 2f, hd = d / 2f;
+                face(img, u + d, v + d, w, h, x + hw, y + hh, z - hd, -1, 0, 0, 0, -1, 0);       // перед
+                face(img, u + 2 * d + w, v + d, w, h, x - hw, y + hh, z + hd, 1, 0, 0, 0, -1, 0); // спина
+                face(img, u, v + d, d, h, x + hw, y + hh, z + hd, 0, 0, -1, 0, -1, 0);            // правый бок
+                face(img, u + d + w, v + d, d, h, x - hw, y + hh, z - hd, 0, 0, 1, 0, -1, 0);     // левый бок
+                face(img, u + d, v, w, d, x + hw, y + hh, z + hd, -1, 0, 0, 0, 0, -1);            // верх
+                face(img, u + d + w, v, w, d, x + hw, y - hh, z + hd, -1, 0, 0, 0, 0, -1);        // низ
+            }
+        } catch (Exception ex) { ex.printStackTrace(); }
+    }
+
+    private static void face(net.minecraft.client.texture.NativeImage img, int u, int v, int w, int h, float x, float y, float z,
+                             float ax, float ay, float az, float bx, float by, float bz) {
+        float nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+        boolean flip = false;
+        for (int i = 0; i < w; i++)
+            for (int j = 0; j < h; j++) {
+                float px = x + ax * i + bx * j, py = y + ay * i + by * j, pz = z + az * i + bz * j;
+                // наружу смотрит та нормаль, что направлена от центра куска
+                float cx = x + ax * w / 2 + bx * h / 2, cy = y + ay * w / 2 + by * h / 2, cz = z + az * w / 2 + bz * h / 2;
+                skin.add(new float[]{px, py, pz, px + ax, py + ay, pz + az, px + ax + bx, py + ay + by, pz + az + bz,
+                        px + bx, py + by, pz + bz, Float.intBitsToFloat(img.getColorArgb(u + i, v + j) | 0xFF000000),
+                        nx, ny, nz, cx, cy, cz});
+            }
+    }
+
+    private void steve(List<Screened> out) {
+        loadSkin();
+        for (float[] q : skin) {
+            // нормаль должна смотреть на камеру, иначе грань не видна
+            float nx = q[13], ny = q[14], nz = q[15];
+            float cy = q[17] > 0 ? 4 : q[17] > -12 ? -6 : -18;
+            float cx = q[17] > -12 && q[17] < 0 && Math.abs(q[16]) > 4 ? Math.signum(q[16]) * 6
+                    : q[17] < -12 ? Math.signum(q[16]) * 2 : 0;
+            float outward = nx * (q[16] - cx) + ny * (q[17] - cy) + nz * q[18];
+            if (outward < 0) { nx = -nx; ny = -ny; nz = -nz; }
+            float[] a = project(new float[]{0, -2, 0}), b = project(new float[]{nx, ny - 2, nz});
+            if (b[2] - a[2] <= 0) continue;
+            float[][] p = new float[4][];
+            float depth = 0;
+            for (int i = 0; i < 4; i++) {
+                p[i] = project(new float[]{q[i * 3], q[i * 3 + 1], q[i * 3 + 2]});
+                depth += p[i][2] / 4;
+            }
+            int c = Float.floatToRawIntBits(q[12]);
+            float light = ny > 0.5f ? 1 : ny < -0.5f ? 0.55f : Math.abs(nx) > 0.5f ? 0.72f : 0.9f;
+            int shaded = 0xFF000000 | (int) ((c >> 16 & 255) * light) << 16 | (int) ((c >> 8 & 255) * light) << 8 | (int) ((c & 255) * light);
+            out.add(new Screened(p, shaded, depth, null, -1));
+        }
     }
 
     private void add(List<Screened> out, Cosmetic.Part source, int[] face, int color, Cosmetic.Part owner, int index, Cosmetics.Place place) {
@@ -330,7 +393,9 @@ public class ModelerScreen extends Screen {
 
     @Override
     public void renderBackground(DrawContext ctx, int mx, int my, float d) {
-        ctx.fill(0, 0, width, height, 0xFF17161D);
+        ctx.fillGradient(0, 0, width, height, 0xFF2B2A3A, 0xFF121118);
+        WibexHud.round(ctx, 0, 0, 100, 224, 0xC0101018);
+        WibexHud.round(ctx, width - 104, 0, 104, 186, 0xC0101018);
         for (int i = -16; i <= 16; i += 4) { // пол-сетка точками
             for (int k = -16; k <= 16; k++) {
                 float[] a = project(new float[]{i, -24, k}), b = project(new float[]{k, -24, i});
