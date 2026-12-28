@@ -1,1 +1,1 @@
-{"required":true,"package":"pw.wibexhud.mixin","compatibilityLevel":"JAVA_21","client":["PlayerListHudMixin"],"injectors":{"defaultRequire":0}}
+{"required":true,"package":"pw.wibexhud.mixin","compatibilityLevel":"JAVA_21","client":["PlayerListHudMixin","MinecraftClientMixin","EntityMixin"],"injectors":{"defaultRequire":0}}

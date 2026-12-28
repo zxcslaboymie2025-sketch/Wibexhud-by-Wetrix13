@@ -1,7 +1,7 @@
 WibeX HUD — Fabric, Minecraft 1.21.11, Java 21, нужен Fabric API.
 
 Сборка на ПК:  установи JDK 21 и Gradle 9.5.0, в папке проекта: gradle build
-Готовый мод:   build/libs/wibexhud-3.2.0.jar  (положить в mods вместе с Fabric API)
+Готовый мод:   build/libs/wibexhud-3.4.0.jar  (положить в mods вместе с Fabric API)
 Без установки: залей содержимое архива в репозиторий GitHub (включая папку .github),
                вкладка Actions -> build -> скачать wibexhud-jar.
 

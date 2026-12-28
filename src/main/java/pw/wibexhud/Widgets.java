@@ -31,6 +31,9 @@ public class Widgets {
 
     static void register() {
         AttackEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            // друга ударить нельзя: удар не отправляется на сервер
+            if (world.isClient() && entity instanceof PlayerEntity friend && Friends.is(friend.getGameProfile().name()))
+                return ActionResult.FAIL;
             if (world.isClient() && entity instanceof PlayerEntity p) {
                 target = p;
                 hitTime = System.currentTimeMillis();

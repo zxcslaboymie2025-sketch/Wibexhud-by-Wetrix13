@@ -67,6 +67,8 @@ public class WibexHud implements ClientModInitializer {
         KeyBinding punish = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.punish", GLFW.GLFW_KEY_J, cat));
         ChatWatch.register();
         TabMarks.load();
+        Friends.load();
+        KeyBinding friends = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.friends", GLFW.GLFW_KEY_Y, cat));
         MainMenuScreen.register();
         KeyBinding log = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.log", GLFW.GLFW_KEY_K, cat));
         // маленький глаз в углу любого меню
@@ -93,6 +95,7 @@ public class WibexHud implements ClientModInitializer {
             while (edit.wasPressed()) mc.setScreen(new EditorScreen());
             while (punish.wasPressed()) ChatWatch.openLatest(mc);
             while (log.wasPressed()) mc.setScreen(new ChatLogScreen());
+            while (friends.wasPressed()) if (mc.player != null) Friends.key(mc);
             checkArmor(mc);
             Commands.tickBinds(mc);
             Widgets.tick(mc);
