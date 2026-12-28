@@ -58,6 +58,8 @@ public class ThemeScreen extends Screen {
             button("не нажимать", width - 100, 6, 94, LockScreen::start)
                     .setMessage(Text.literal("не нажимать").withColor(0xFF5555));
         button("Глаз крупно", 6, 54, 94, () -> client.setScreen(new CodeScreen(this)));
+        button("Чат друзей", 6, 78, 94, () -> client.setScreen(new MessengerScreen()));
+        button("Гардероб", 6, 102, 94, () -> client.setScreen(new WardrobeScreen()));
         button("Круг цветов и HP", 6, 30, 94, () -> client.setScreen(new ColorScreen()));
         button(c.customMenu ? "✔ Своё меню" : "✖ Своё меню", 6, 6, 94, () -> {
             c.customMenu = !c.customMenu;

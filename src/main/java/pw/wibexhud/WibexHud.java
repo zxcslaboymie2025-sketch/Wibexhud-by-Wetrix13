@@ -41,6 +41,9 @@ public class WibexHud implements ClientModInitializer {
         public int warnPercent = 10;
         public String accent = "8B5CF6", menuColor = "101018", panelColor = "101018", background = "", lastHome = "home";
         public float hudScale = 1;
+        public Set<String> worn = new LinkedHashSet<>();
+        public Map<String, Cosmetics.Place> placed = new HashMap<>();
+        public Map<String, String> cosmeticColors = new HashMap<>();
         public int flower = 17;
         public boolean flowerCycle, menuEye = true, tabMarks = true, customMenu = true, arrow = true, lowHp = true;
         public int lowHpAt = 8, blinkPause = 5, blinkMs = 200;
@@ -68,6 +71,13 @@ public class WibexHud implements ClientModInitializer {
         ChatWatch.register();
         TabMarks.load();
         Friends.load();
+        Cosmetics.load();
+        net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.EVENT.register((type, renderer, helper, context) -> {
+            if (renderer instanceof net.minecraft.client.render.entity.PlayerEntityRenderer) registerCosmetics(renderer, helper);
+        });
+        KeyBinding wardrobe = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.wardrobe", GLFW.GLFW_KEY_O, cat));
+        Messenger.start();
+        KeyBinding chat = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.chat", GLFW.GLFW_KEY_U, cat));
         KeyBinding friends = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.friends", GLFW.GLFW_KEY_Y, cat));
         MainMenuScreen.register();
         KeyBinding log = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.wibexhud.log", GLFW.GLFW_KEY_K, cat));
@@ -95,6 +105,8 @@ public class WibexHud implements ClientModInitializer {
             while (edit.wasPressed()) mc.setScreen(new EditorScreen());
             while (punish.wasPressed()) ChatWatch.openLatest(mc);
             while (log.wasPressed()) mc.setScreen(new ChatLogScreen());
+            while (chat.wasPressed()) mc.setScreen(new MessengerScreen());
+            while (wardrobe.wasPressed()) mc.setScreen(new WardrobeScreen());
             while (friends.wasPressed()) if (mc.player != null) Friends.key(mc);
             checkArmor(mc);
             Commands.tickBinds(mc);
@@ -108,6 +120,11 @@ public class WibexHud implements ClientModInitializer {
                 Overlay.render(ctx);
             }
         });
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void registerCosmetics(Object renderer, net.fabricmc.fabric.api.client.rendering.v1.LivingEntityFeatureRendererRegistrationCallback.RegistrationHelper helper) {
+        helper.register(new CosmeticFeature((net.minecraft.client.render.entity.feature.FeatureRendererContext) renderer));
     }
 
     private static List<ItemStack> lowArmor(MinecraftClient mc) {

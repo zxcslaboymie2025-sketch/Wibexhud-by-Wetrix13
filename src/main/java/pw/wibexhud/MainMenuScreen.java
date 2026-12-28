@@ -40,6 +40,8 @@ public class MainMenuScreen extends Screen {
         button("Настройки худа", x + 102, y, 98, () -> client.setScreen(new ThemeScreen()));
         button("Обычное меню", x, y += 23, 98, () -> { vanilla = true; client.setScreen(new TitleScreen()); });
         button("Выйти из игры", x + 102, y, 98, client::scheduleStop);
+        button("Гардероб", width - 86, 30, 80, () -> client.setScreen(new WardrobeScreen()));
+        button("Чат друзей", width - 86, 6, 80, () -> client.setScreen(new MessengerScreen()));
     }
 
     private void openMods() {

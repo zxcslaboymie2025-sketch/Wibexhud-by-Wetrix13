@@ -19,7 +19,7 @@ import java.util.function.Supplier;
 public class ColorScreen extends Screen {
     private record Part(String name, Supplier<String> get, Consumer<String> set) {}
     private record Target(String name, List<Part> parts) {}
-    private static final Identifier WHEEL = Identifier.of("wibexhud", "wheel");
+    static final Identifier WHEEL = Identifier.of("wibexhud", "wheel");
     private static boolean made;
     private static int target, part;
     private float bright = 1;
@@ -46,10 +46,23 @@ public class ColorScreen extends Screen {
                     new Part("Фон", () -> e.colPanel, v -> e.colPanel = v),
                     new Part("Текст", () -> e.colText, v -> e.colText = v))));
         }
+        for (String name : c.worn) { // цвета надетых украшений
+            Cosmetic model = Cosmetics.ALL.get(name);
+            if (model == null) continue;
+            List<Part> colors = new ArrayList<>();
+            for (int i = 0; i < Math.min(5, model.colors.size()); i++) {
+                String key = name + ":" + i, standard = model.colors.get(i);
+                colors.add(new Part("Цвет " + (i + 1), () -> c.cosmeticColors.getOrDefault(key, standard), v -> {
+                    if (v == null) c.cosmeticColors.remove(key);
+                    else c.cosmeticColors.put(key, v);
+                }));
+            }
+            list.add(new Target(name, colors));
+        }
         return list;
     }
 
-    private static void makeWheel() {
+    static void makeWheel() {
         if (made) return;
         made = true;
         NativeImage img = new NativeImage(128, 128, true);
